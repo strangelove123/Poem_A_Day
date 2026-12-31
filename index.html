@@ -178,6 +178,7 @@ button{cursor:pointer}
 
 <script src="poems.js"></script>
 <script src="senses.js"></script>
+<script src="sounds.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 {
@@ -217,13 +218,14 @@ const peeked = new Set();   // poems whose other translations have been asked fo
 const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 
 /* ---- the poem and the lines you write ---- */
+const soundOf = form => typeof SOUNDS === 'undefined' ? '' : SOUNDS[poem.lang]?.[form.toLowerCase().replace(/^[¡¿]+/, '')] || '';
 const fuller = (from, g) => (typeof SENSES === 'undefined' ? null : SENSES[poem.lang]?.[from]) || g;   // every dictionary meaning, or the short gloss when there is none
 const wordEl = ([w, g, from, here, r, note], first) => {
   const [, form, stop] = w.match(/^(.*?)((?:\s?[.,;:?!…·»”—])*)$/u), f = el('span', { class: 'f', 'data-p': stop || null });
   f.append(form);
   const full = fuller(from || form, g), same = full === g || full.split(/[,;]/)[0] === g;   // no need to say the same thing twice
   const n = el('span', { class: 'w' + (note ? ' n' : ''), role: 'button', tabindex: words.length ? -1 : 0 }, el('span', { class: 'g', lang: 'en' }, g), f);   // the meaning comes first so that a line break can never fall between the two
-  n.data = { g, full, same, from: from || form, here, r, note }; n.form = form; n.onclick = () => touch && cur === n ? shut() : reveal(n, touch); words.push(n);
+  n.data = { g, full, same, from: from || form, here, r: r || soundOf(form), note }; n.form = form; n.onclick = () => touch && cur === n ? shut() : reveal(n, touch); words.push(n);
   return el('span', { class: 'u' }, n, stop && el('span', { class: 'p' }, stop));
 };
 const fit = t => { t.style.height = '0'; t.style.height = Math.max(42, t.scrollHeight + 1) + 'px'; };
