@@ -403,7 +403,7 @@ const drawAlts = () => {
 };
 const cardOf = v => {
   const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared() || v.mine;
-  const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? 'Voting isn’t available to you here' : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my === dir ? 0 : dir) }, icon(d, '0 0 22 16'));
+  const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? 'Voting isn’t available to you here' : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my ? 0 : dir) }, icon(d, '0 0 22 16'));
   const total = el('output', {}, String(v.score).replace('-', '−'));
   return el('article', { class: 'cm', id: v.mine ? 'mine' : null },
     el('div', { class: 'vote' }, v.mine ? [total, el('small', {}, Math.abs(v.score) === 1 ? 'vote' : 'votes')] : [arrow(1, 'M11 1l10 14H1z', 'Vote up'), total, arrow(-1, 'M11 15L1 1h20z', 'Vote down')]),
@@ -471,16 +471,15 @@ const remove = async id => {
   } catch { say('That didn’t go through. Try again in a minute.'); return false; }
 };
 let queue = Promise.resolve();
-const vote = (id, n) => {
+const vote = (id, n) => {                // each press moves the score by one: with a vote already given, either arrow takes it back
   if (!shared()) return;
-  const key = voteKey(id);
+  const key = voteKey(id), put = (v, x) => { v = { ...v }; x ? v[key] = x : delete v[key]; return v; }, was = votes.get(me)?.v?.[key] || 0;
+  votes.set(me, { v: put(votes.get(me)?.v, n) }); drawOthers();   // shown at once, saved right after
   queue = queue.then(async () => {
     try {
-      const s = await db.doc('votes/' + me).get(), v = { ...(s.exists ? s.data().v : {}) };
-      n ? v[key] = n : delete v[key];
-      votes.set(me, { v }); drawOthers();
-      await db.doc('votes/' + me).set({ v });
-    } catch (e) { if (e?.code === 'permission-denied') mayWrite = false; drawOthers(); }
+      const s = await db.doc('votes/' + me).get();
+      await db.doc('votes/' + me).set({ v: put(s.exists ? s.data().v : {}, n) });
+    } catch (e) { if (e?.code === 'permission-denied') mayWrite = false; votes.set(me, { v: put(votes.get(me)?.v, was) }); drawOthers(); }
   });
 };
 /* ---- accounts: everyone starts with an anonymous id; signing in with Google keeps that id, or moves its work to the account they already had ---- */
