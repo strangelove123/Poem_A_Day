@@ -95,7 +95,7 @@ button{cursor:pointer}
 </style>
 <div class="foot">
 <form id="sign" autocomplete="off" aria-label="Publish your translation">
-  <input id="name" maxlength="40" placeholder="your name" aria-label="Your name">
+  <input id="name" maxlength="40" placeholder="username" aria-label="Username">
   <p class="acts"><button class="quiet" id="post" type="button">publish</button><button class="quiet" id="copy" type="button">copy</button><button class="quiet" id="down" type="button" hidden>take down</button></p>
   <p id="say" role="status"></p>
 </form>
@@ -132,6 +132,9 @@ button{cursor:pointer}
 #person>p{margin:0 0 6px;color:var(--dim)}
 #person .go{color:var(--green);border:1px solid var(--rule);border-radius:4px;background:none;padding:10px 18px;margin:12px 0 4px;min-height:44px}
 #person .go:hover{border-color:var(--green)}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:22px 0 2px}
+.who label{color:var(--dim)}.who input{flex:1 1 180px;max-width:320px;min-height:44px;padding:6px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif)}
+.who input:focus{outline:0;border-color:var(--green)}.who button{min-height:44px;color:var(--green)}
 .tr{padding:26px 0;border-bottom:1px solid var(--rule)}
 .tr h3{font:500 16px/1.4 var(--sans);margin:0}.tr h3 a:hover{color:var(--green)}
 .tr small{color:var(--dim);font-size:14px}
@@ -339,6 +342,7 @@ const drawOthers = () => {
 const say = s => { $('say').textContent = s; };
 const sure = (btn, go) => { if (btn.dataset.sure) return go(); const was = btn.textContent; btn.dataset.sure = 1; btn.textContent = 'really ' + was.toLowerCase() + '?'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = was; }, 4000); };
 const mineNow = async id => { const s = await db.doc('translations/' + id).get(); return s.exists ? JSON.parse(JSON.stringify(s.data())) : {}; };
+const named = (doc, name) => { doc._name = name; for (const p of POEMS) if (doc[p.key]) doc[p.key] = { ...doc[p.key], name }; return doc; };   // one username on everything a person has published
 const keepHere = rec => { store.kept[poem.key] = rec; save(); drawOthers(); };
 
 const publish = async () => {
@@ -349,7 +353,7 @@ const publish = async () => {
   if (phase === 'wait') { say('Connecting…'); await Promise.race([ready, new Promise(r => setTimeout(r, 8000))]); }
   if (shared()) {
     try {
-      const doc = await mineNow(me); doc[p.key] = rec;
+      const doc = await mineNow(me); doc[p.key] = rec; named(doc, rec.name); store.named = rec.name;
       await db.doc('translations/' + me).set(doc);
       docs.set(me, doc); delete store.kept[p.key]; save();
       if (p === poem) drawOthers();
@@ -394,12 +398,23 @@ const setUser = u => { user = u; me = u ? u.uid : null; $('acct').textContent = 
 const keep = () => { clearTimeout(saving); localStorage.setItem(KEY, JSON.stringify(store)); };
 const moveIn = async () => {            // work carried over from an anonymous id; stays in this browser until it has safely arrived
   const m = store.move; if (!m || !me) return;
-  const doc = { ...m.doc, ...await mineNow(me) };
+  const old = await mineNow(me), doc = { ...m.doc, ...old }, name = old._name || m.doc?._name; if (name) named(doc, name);
   if (Object.keys(doc).length) await db.doc('translations/' + me).set(doc);
   const s = await db.doc('votes/' + me).get(), v = { ...m.v, ...(s.exists ? s.data().v : {}) };
   for (const k in v) if (k.endsWith('~' + me)) delete v[k];
   if (Object.keys(v).length) await db.doc('votes/' + me).set({ v });
   delete store.move; keep();
+};
+const setName = n => { store.name = n; $('name').value = n; save(); };
+const takeName = () => {                // a username changed on another device arrives here; one being typed here is left alone
+  const n = docs.get(me)?._name; if (typeof n !== 'string' || n === store.named || document.activeElement?.id === 'uname' || document.activeElement?.id === 'name') return;
+  store.named = n; setName(n.slice(0, 40));
+};
+const rename = async e => {
+  e.preventDefault(); const n = store.name.trim().slice(0, 40); setName(n);
+  try { await db.doc('translations/' + me).set(named(await mineNow(me), n)); store.named = n; save(); note = n ? 'Saved. Everything you publish is signed ' + n + '.' : 'Saved. Everything you publish is signed Anonymous.'; }
+  catch { note = 'That didn’t go through. Try again in a minute.'; }
+  document.activeElement?.blur(); drawOthers();
 };
 const signIn = async () => {
   note = '';
@@ -429,7 +444,7 @@ const works = id => POEMS.map((p, i) => {
   const mine = id === me || id === 'me', pub = clean(docs.get(mine ? me : id)?.[p.key], p), here = mine && !pub ? clean(store.kept[p.key], p) || (store.drafts[p.key]?.some(s => s.trim()) ? { lines: store.drafts[p.key], at: 0 } : null) : null;
   return pub ? { p, i, ...pub, pub: true } : here ? { p, i, ...here } : null;
 }).filter(Boolean).sort((a, b) => b.at - a.at);
-const nameOf = id => works(id).find(w => w.pub && w.who !== 'Anonymous')?.who || 'Anonymous';
+const nameOf = id => text(docs.get(id)?._name, 40).trim() || works(id).find(w => w.pub && w.who !== 'Anonymous')?.who || 'Anonymous';
 const workEl = w => el('article', { class: 'tr' },
   el('h3', {}, w.i <= today() + AHEAD ? el('a', { href: '#day-' + (dayOf(w.i) + 1) }, w.p.title) : w.p.title),
   el('small', {}, w.p.by + ' · ' + w.p.tongue + ' · ' + (w.pub ? 'published, ' + ago(w.at) : 'not published, only in this browser')),
@@ -438,11 +453,15 @@ const drawPerson = () => {
   const m = location.hash.match(/^#(?:me|by-(.+))$/); if (!m) return;
   const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait';
   const folk = own ? [...docs.keys()].filter(k => k !== me).map(k => ({ k, who: nameOf(k), n: works(k).length })).filter(f => f.n).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)) : [];
+  const at = document.activeElement?.id === 'uname' ? document.activeElement.selectionStart : null;
   $('person').replaceChildren(...[
     el('h1', {}, own ? 'Your translations' : wait ? '…' : nameOf(id)),
     own && signed() && el('p', {}, 'Signed in as ' + (user.email || 'you') + '. Only you can see this address. ', el('button', { class: 'quiet', type: 'button', onclick: signOut }, 'sign out')),
     own && !signed() && !wait && el('p', {}, 'Make an account to keep your translations and find them on any device.'),
     own && !signed() && !wait && db && el('button', { class: 'go', type: 'button', onclick: signIn }, 'Continue with Google'),
+    own && !wait && shared() && el('form', { class: 'who', onsubmit: rename }, el('label', { for: 'uname' }, 'Username'),
+      el('input', { id: 'uname', maxlength: 40, value: store.name, placeholder: 'Anonymous', autocomplete: 'off', oninput: e => setName(e.target.value) }), el('button', { class: 'quiet', type: 'submit' }, 'save')),
+    own && !wait && shared() && el('p', {}, 'Use any name you like. ' + (signed() ? 'Your Google name is never shown.' : '')),
     own && note && el('p', { role: 'status' }, note),
     !list.length && el('p', {}, wait ? 'Connecting…' : own ? 'Nothing here yet. What you write will show up here.' : 'Nothing published here.'),
     list.map(workEl),
@@ -451,6 +470,7 @@ const drawPerson = () => {
     folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
     !own && el('p', {}, el('a', { class: 'quiet', href: '#me' }, '‹ all translators')),
   ].flat().filter(Boolean));
+  if (at !== null) { $('uname')?.focus(); $('uname')?.setSelectionRange(at, at); }
 };
 
 const load = src => new Promise((ok, no) => document.head.append(el('script', { src, onload: ok, onerror: no })));
@@ -469,7 +489,7 @@ const connect = async () => {
       if (store.move) await moveIn();
     } catch {}
     await new Promise(ok => {
-      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); if (!store.name && signed() && docs.has(me)) { const w = works(me).find(w => w.pub && w.who !== 'Anonymous'); if (w) { $('name').value = store.name = w.who; save(); } } if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); } }, () => { done('off'); ok(); });
+      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); takeName(); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); } }, () => { done('off'); ok(); });
       d.collection('votes').onSnapshot(s => { votes = new Map(s.docs.map(x => [x.id, x.data()])); drawOthers(); }, () => {});
     });
   } catch { done('off'); }
