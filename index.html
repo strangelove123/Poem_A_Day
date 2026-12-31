@@ -42,10 +42,11 @@ button{cursor:pointer}
 .when a:hover{color:var(--green)}
 .when a[aria-disabled]{opacity:.25;pointer-events:none}
 #poem{padding:clamp(16px,4vh,44px) 0 0}
-.heads,.row,.foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;column-gap:clamp(16px,2.5vw,32px)}
+.heads,.row,.foot{display:grid;grid-template-columns:var(--poem,minmax(0,1fr)) minmax(0,480px) 40px;column-gap:24px;justify-content:center}
 .row{--lh:calc(27px*1.45 + 16px);align-items:start;padding:3px 0}.row.cjk{--lh:calc(34px*1.5 + 14px)}
 .heads{align-items:center;margin-bottom:8px}.heads #all{justify-self:start;padding-inline:4px}
 .oe{margin:0;padding:2px 0;font-family:var(--serif);font-size:27px;line-height:var(--lh);text-wrap:pretty}
+.measure .oe{white-space:nowrap}
 .oe.cjk{font-size:34px;letter-spacing:.14em}
 :lang(la){font-feature-settings:"locl" 0!important}   /* EB Garamond otherwise draws u as v in Latin */
 .w{position:relative;cursor:help;border-radius:3px;padding:2px 1px;margin:-2px -1px;-webkit-tap-highlight-color:transparent}
@@ -225,6 +226,13 @@ const wordEl = ([w, g, from, here, r, note], first) => {
   return el('span', { class: 'u' }, n, stop && el('span', { class: 'p' }, stop));
 };
 const fit = t => { t.style.height = '0'; t.style.height = Math.max(42, t.scrollHeight + 1) + 'px'; };
+const columns = () => {                 // the poem's column is as wide as its longest line, so your lines start right beside it
+  const L = $('lines'), room = L.clientWidth; if (!room) return;
+  L.classList.add('measure');
+  const w = Math.max(...[...L.querySelectorAll('.half')].map(h => h.getBoundingClientRect().width));
+  L.classList.remove('measure');
+  $('daily').style.setProperty('--poem', Math.ceil(Math.min(Math.max(w + 4, 175), (room - 88) * .54)) + 'px');
+};
 const fitAll = () => document.querySelectorAll('.ta').forEach(fit);
 const lineBox = i => $('line-' + (i + 1));
 const toLine = (i, end) => { const t = lineBox(i); if (!t) return false; t.focus(); const c = end ? t.value.length : 0; t.setSelectionRange(c, c); return true; };
@@ -267,14 +275,14 @@ const show = d => {
   $('lines').replaceChildren(...poem.lines.map(rowEl));
   $('by').textContent = poem.by + ' · ' + poem.tongue + ' · ' + poem.where;
   say('');
-  fitAll(); drawOthers(); spread();
+  columns(); fitAll(); drawOthers(); spread();
 };
 const route = () => {
   const h = location.hash, m = h.match(/^#day-(\d+)$/), who = h.match(/^#(?:me|by-(.+))$/), t = today(), was = !$('daily').hidden;
   $('daily').hidden = !!who; $('person').hidden = $('home').hidden = !who;
   if (who) { shut(); if (day < 0) show(t); drawPerson(); scrollTo(0, 0); return; }
   const d = m && +m[1] >= 1 && +m[1] - 1 <= t + AHEAD ? +m[1] - 1 : t, again = day >= 0;
-  if (d !== day) show(d); else if (!was) { fitAll(); spread(); }
+  if (d !== day) show(d); else if (!was) { columns(); fitAll(); spread(); }
   if (again) scrollTo(0, 0);
 };
 
@@ -591,8 +599,8 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(poem.title + ' (' + poem.by + ')\n\n' + lines.join('\n') + ($('name').value.trim() ? '\n\n' + $('name').value.trim() : '')); say('Copied.'); }
   catch { say('This view doesn’t allow copying. Select your lines and copy them by hand.'); }
 };
-let wide = 0; const ro = new ResizeObserver(() => { const w = $('lines').clientWidth; if (w && w !== wide) { wide = w; fitAll(); spread(); if (cur) place(); } }); ro.observe($('lines'));
-document.fonts?.ready.then(() => { fitAll(); spread(); });
+let wide = 0; const ro = new ResizeObserver(() => { const w = $('lines').clientWidth; if (w && w !== wide) { wide = w; columns(); fitAll(); spread(); if (cur) place(); } }); ro.observe($('lines'));
+document.fonts?.ready.then(() => { columns(); fitAll(); spread(); });
 addEventListener('hashchange', route);
 addEventListener('visibilitychange', () => { if (!document.hidden && !/^#(day-|me$|by-)/.test(location.hash) && day !== today()) route(); });   // a tab left open overnight moves on to the new day
 
