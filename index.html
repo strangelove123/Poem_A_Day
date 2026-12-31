@@ -403,16 +403,16 @@ const cardOf = v => {
       (v.src || v.note || (owner && v.reader && !v.mine)) && el('small', {}, v.src || v.note, owner && v.reader && !v.mine && el('button', { type: 'button', onclick: e => sure(e.target, () => remove(v.id)) }, 'remove'))));
 };
 const drawOthers = () => {
-  const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
+  const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length, total = n + (mine ? 1 : 0);
   const head = (g, count) => { const b = $('peek-' + g), on = seen(g) && count > 0; b.setAttribute('aria-expanded', on); b.disabled = !count; b.lastChild.textContent = !count ? '' : on ? 'hide' : 'show ' + count; return on; };
-  const a = head('books', books.length), b = head('folks', n);
-  $('books').hidden = !books.length; $('folks').hidden = !n && !mine;
+  const a = head('books', books.length), b = head('folks', total);
+  $('books').hidden = !books.length; $('folks').hidden = !total;
   $('list-books').replaceChildren(...a ? books.map(cardOf) : []);
-  $('list-mine').replaceChildren(...mine ? [cardOf(mine)] : []);
+  $('list-mine').replaceChildren(...b && mine ? [cardOf(mine)] : []);
   $('list-folks').replaceChildren(...b ? (all ? folks : folks.slice(0, FEW)).map(cardOf) : []);
   $('sort').hidden = !(a && books.length > 1 || b && n > 1); $('by-top').setAttribute('aria-pressed', sortBy === 'top'); $('by-new').setAttribute('aria-pressed', sortBy === 'new');
-  $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + n;
-  $('ask').hidden = !(a || b) || !shared();
+  $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + total;
+  $('ask').hidden = !(a || b && n) || !shared();
   if (/^(up|down)-/.test(at)) $(at)?.focus({ preventScroll: true });
   $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
   $('readers').hidden = !$('readers').textContent;
@@ -440,7 +440,7 @@ const publish = async () => {
       await db.doc('translations/' + me).set(doc);
       docs.set(me, doc); delete store.kept[p.key]; save();
       if (p === poem) drawOthers();
-      say('Published.');
+      say('Published. It’s with the readers’ translations below.');
       $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
     } catch (e) {
       if (e?.code === 'permission-denied') { mayWrite = false; keepHere(rec); say('Publishing isn’t available right now. Your version is kept in this browser, and Copy will let you send it.'); }
