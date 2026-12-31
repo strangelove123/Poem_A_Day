@@ -262,6 +262,15 @@ const dateOf = d => new Date(START[0], START[1], START[2] + d);
 const today = () => { const n = new Date(); return Math.max(0, Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - dateOf(0)) / 864e5)); };
 const long = d => dateOf(d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
+/* A day's address is its date, as in #dec-31-2026. Older addresses, as in #day-2, still work. */
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const slug = d => { const t = dateOf(d); return '#' + MONTHS[t.getMonth()] + '-' + t.getDate() + '-' + t.getFullYear(); };
+const dayIn = h => {                    // the day an address names, or null when it names none
+  const old = h.match(/^#day-(\d+)$/), m = h.toLowerCase().match(/^#([a-z]{3})-(\d{1,2})-(\d{4})$/), k = m ? MONTHS.indexOf(m[1]) : -1;
+  return old ? +old[1] - 1 : k < 0 ? null : Math.round((new Date(+m[3], k, +m[2]) - dateOf(0)) / 864e5);
+};
+const pinned = () => dayIn(location.hash) !== null || /^#(me$|by-)/.test(location.hash);   // looking at one particular page, not just "today"
+
 /* What this browser remembers: drafts, name, view settings, and versions kept here because they could not be shared. */
 const KEY = 'fivelines.v1';
 const store = { drafts: {}, notes: {}, name: '', kept: {}, crib: false };
@@ -326,7 +335,7 @@ const rowEl = (line, i) => {
   return el('div', { class: 'row' + (poem.cjk ? ' cjk' : '') }, lineEl(line), t, more, el('ul', { class: 'alts', hidden: true }));
 };
 
-const link = (a, d, on) => { a.href = '#day-' + (d + 1); on ? a.removeAttribute('aria-disabled') : a.setAttribute('aria-disabled', 'true'); a.tabIndex = on ? 0 : -1; };
+const link = (a, d, on) => { a.href = slug(Math.max(0, d)); on ? a.removeAttribute('aria-disabled') : a.setAttribute('aria-disabled', 'true'); a.tabIndex = on ? 0 : -1; };
 const show = d => {
   const t = today();
   day = d; poem = POEMS[d % N]; words = []; open = new Set(); order = {}; shut();
@@ -339,10 +348,11 @@ const show = d => {
   columns(); fitAll(); drawOthers(); spread();
 };
 const route = () => {
-  const h = location.hash, m = h.match(/^#day-(\d+)$/), who = h.match(/^#(?:me|by-(.+))$/), t = today(), was = !$('daily').hidden;
+  const h = location.hash, m = dayIn(h), who = h.match(/^#(?:me|by-(.+))$/), t = today(), was = !$('daily').hidden;
   $('daily').hidden = !!who; $('person').hidden = $('home').hidden = !who;
   if (who) { shut(); if (day < 0) show(t); drawPerson(); scrollTo(0, 0); return; }
-  const d = m && +m[1] >= 1 && +m[1] - 1 <= t ? +m[1] - 1 : t, again = day >= 0;
+  const d = m !== null && m >= 0 && m <= t ? m : t, again = day >= 0;
+  if (m !== null && h !== slug(d)) history.replaceState(null, '', slug(d));   // an old or not-yet-open address becomes the date shown
   if (d !== day) show(d); else if (!was) { columns(); fitAll(); spread(); }
   if (again) scrollTo(0, 0);
 };
@@ -529,7 +539,7 @@ const works = id => POEMS.map((p, i) => {
 }).filter(Boolean).sort((a, b) => b.at - a.at);
 const nameOf = id => text(docs.get(id)?._name, 40).trim() || works(id).find(w => w.pub && w.who !== 'Anonymous')?.who || 'Anonymous';
 const workEl = w => el('article', { class: 'tr' },
-  el('h3', {}, w.i <= today() ? el('a', { href: '#day-' + (dayOf(w.i) + 1) }, w.p.title) : w.p.title),
+  el('h3', {}, w.i <= today() ? el('a', { href: slug(dayOf(w.i)) }, w.p.title) : w.p.title),
   el('small', {}, w.p.by + ' · ' + w.p.tongue + ' · ' + (w.pub ? 'published, ' + ago(w.at) : 'not published, only in this browser')),
   el('div', { class: 'vs' }, w.lines.filter(s => s.trim()).map(s => el('p', {}, s))));
 const drawPerson = () => {
@@ -679,11 +689,11 @@ $('copy').onclick = async () => {
 let wide = 0; const ro = new ResizeObserver(() => { const w = $('lines').clientWidth; if (w && w !== wide) { wide = w; columns(); fitAll(); spread(); if (cur) place(); } }); ro.observe($('lines'));
 document.fonts?.ready.then(() => { columns(); fitAll(); spread(); });
 addEventListener('hashchange', route);
-addEventListener('visibilitychange', () => { if (!document.hidden && !/^#(day-|me$|by-)/.test(location.hash) && day !== today()) route(); });   // a tab left open overnight moves on to the new day
+addEventListener('visibilitychange', () => { if (!document.hidden && !pinned() && day !== today()) route(); });   // a tab left open overnight moves on to the new day
 let last = today(); setInterval(() => {   // at midnight the new poem opens; someone in the middle of writing is left where they are
   const t = today(); if (t === last) return; last = t;
   const busy = document.activeElement?.matches('.ta,#name,#uname') || (poem && draft().some(x => x.trim()));
-  if (!busy && !/^#(day-|me$|by-)/.test(location.hash)) route(); else link($('next'), day + 1, day < t);
+  if (!busy && !pinned()) route(); else link($('next'), day + 1, day < t);
 }, 1000);
 
 /* ---- sharing: a picture of the poem and your version, line beside line ---- */
@@ -734,7 +744,7 @@ $('share').onclick = async () => {
   try {
     const file = new File([await picture(v)], 'my-translation.png', { type: 'image/png' });
     if (shot) URL.revokeObjectURL(shot.url);
-    shot = { file, url: URL.createObjectURL(file), link: SITE + '#day-' + (day + 1) };
+    shot = { file, url: URL.createObjectURL(file), link: SITE + slug(day) };
     $('pic').src = $('keep').href = shot.url; $('pic').alt = poem.title + ', beside your translation: ' + v.lines.filter(Boolean).join(' / ');
     $('give').hidden = !navigator.canShare?.({ files: [file] }); $('sent').textContent = '';
     shut(); send.showModal();
