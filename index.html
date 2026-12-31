@@ -105,14 +105,17 @@ button{cursor:pointer}
 
 <style>
 #translations{margin-top:clamp(56px,12vh,130px);text-align:center;padding-bottom:clamp(60px,12vh,120px)}
-#peek{margin-bottom:22px;padding-inline:14px}#list{display:grid;gap:34px}.cm header a:hover{color:var(--green)}
-.cm header{display:flex;justify-content:center;align-items:center;gap:8px;color:var(--dim);font-size:14px}
-.vote{display:inline-flex;align-items:center}
-.vote button{width:30px;height:32px;border:0;background:none;color:var(--dim);display:grid;place-items:center;opacity:.6}
-.vote button:hover,.vote button[aria-pressed=true]{color:var(--green);opacity:1}
-.vote button:disabled{opacity:.25;cursor:default;color:var(--dim)}
-.vote svg{width:8px;height:11px}
-.vote output{min-width:1.2em;font-variant-numeric:tabular-nums}
+#peek{margin-bottom:22px;padding-inline:14px}#list{display:grid;gap:38px;max-width:620px;margin-inline:auto;text-align:left}#ask{margin:-10px 0 26px;color:var(--dim);font-size:16px}
+.cm{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:20px;align-items:start}.cm header a:hover{color:var(--green)}
+.cm header{color:var(--dim);font-size:15px}
+.vote{display:flex;flex-direction:column;align-items:center}
+.vote button{width:52px;height:44px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--dim);display:grid;place-items:center}
+.vote button:hover{color:var(--green);border-color:var(--green)}
+.vote button[aria-pressed=true]{color:var(--green);border-color:var(--green);background:var(--tint)}
+.vote button:disabled{opacity:.35;cursor:default;color:var(--dim);border-color:var(--rule);background:none}
+.vote svg{width:22px;height:16px}
+.vote output{font-size:22px;line-height:36px;font-weight:500;font-variant-numeric:tabular-nums}
+.vote small{margin:-6px 0 0!important;font-size:13px}
 .vs{font:20px/30px var(--serif);margin-top:2px}
 .vs p{margin:0;overflow-wrap:anywhere;text-wrap:balance}
 .cm small{display:block;margin-top:6px;color:var(--dim);font-size:14px}
@@ -121,6 +124,7 @@ button{cursor:pointer}
 </style>
 <section id="translations">
   <button id="peek" type="button" aria-expanded="false" aria-controls="list" hidden></button>
+  <p id="ask" hidden>Vote for the translations you like best.</p>
   <div id="list"></div>
   <p id="readers" hidden></p>
 </section>
@@ -201,7 +205,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)'), sheet = matchMedia(
 const glide = () => calm.matches ? 'auto' : 'smooth';
 
 /* ---- which poem belongs to which day: the deck starts on START and goes round ---- */
-const START = [2026, 11, 30], N = POEMS.length, AHEAD = 10;   // AHEAD: how many coming days can be looked at early
+const START = [2026, 11, 30], N = POEMS.length;   // each poem opens at midnight, by the reader's own clock
 const dateOf = d => new Date(START[0], START[1], START[2] + d);
 const today = () => { const n = new Date(); return Math.max(0, Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - dateOf(0)) / 864e5)); };
 const long = d => dateOf(d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -272,7 +276,7 @@ const link = (a, d, on) => { a.href = '#day-' + (d + 1); on ? a.removeAttribute(
 const show = d => {
   const t = today();
   day = d; poem = POEMS[d % N]; words = []; open = new Set(); shut();
-  link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t + AHEAD);
+  link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t);
     $('date').textContent = long(d);
   $('intro').textContent = poem.intro; $('intro').hidden = !poem.intro;
   $('lines').replaceChildren(...poem.lines.map(rowEl));
@@ -284,7 +288,7 @@ const route = () => {
   const h = location.hash, m = h.match(/^#day-(\d+)$/), who = h.match(/^#(?:me|by-(.+))$/), t = today(), was = !$('daily').hidden;
   $('daily').hidden = !!who; $('person').hidden = $('home').hidden = !who;
   if (who) { shut(); if (day < 0) show(t); drawPerson(); scrollTo(0, 0); return; }
-  const d = m && +m[1] >= 1 && +m[1] - 1 <= t + AHEAD ? +m[1] - 1 : t, again = day >= 0;
+  const d = m && +m[1] >= 1 && +m[1] - 1 <= t ? +m[1] - 1 : t, again = day >= 0;
   if (d !== day) show(d); else if (!was) { columns(); fitAll(); spread(); }
   if (again) scrollTo(0, 0);
 };
@@ -331,15 +335,16 @@ const drawOthers = () => {
   all.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.score - a.score || a.t - b.t);
   const n = all.length;
   const at = document.activeElement?.id;
-  $('list').hidden = !on || !n;
+  $('list').hidden = !on || !n; $('ask').hidden = !seen || !others || !shared();
   $('list').replaceChildren(...on ? all.map(v => {
     const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared() || v.mine;
-    const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? (v.mine ? 'You can’t vote on your own' : 'Voting isn’t available to you here') : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my === dir ? 0 : dir) }, icon(d));
+    const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? (v.mine ? 'You can’t vote on your own' : 'Voting isn’t available to you here') : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my === dir ? 0 : dir) }, icon(d, '0 0 22 16'));
+    const total = el('output', {}, String(v.score).replace('-', '−'));
     return el('article', { class: 'cm', id: v.mine ? 'mine' : null },
-      el('header', {}, el('span', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
-        el('span', { class: 'vote' }, arrow(-1, 'M8.5 1v10L1.5 6z', 'Vote down'), el('output', {}, String(v.score).replace('-', '−')), arrow(1, 'M1.5 1v10l7-5z', 'Vote up'))),
+      el('div', { class: 'vote' }, v.mine ? [total, el('small', {}, Math.abs(v.score) === 1 ? 'vote' : 'votes')] : [arrow(1, 'M11 1l10 14H1z', 'Vote up'), total, arrow(-1, 'M11 15L1 1h20z', 'Vote down')]),
+      el('div', {}, el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
       el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
-      (v.src || v.note || (owner && v.reader && !v.mine)) && el('small', {}, v.src || v.note, owner && v.reader && !v.mine && el('button', { type: 'button', onclick: e => sure(e.target, () => remove(v.id)) }, 'remove')));
+      (v.src || v.note || (owner && v.reader && !v.mine)) && el('small', {}, v.src || v.note, owner && v.reader && !v.mine && el('button', { type: 'button', onclick: e => sure(e.target, () => remove(v.id)) }, 'remove'))));
   }) : []);
   if (/^(up|down)-/.test(at)) $(at)?.focus({ preventScroll: true });
   $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
@@ -453,11 +458,12 @@ const signOut = async () => { note = ''; try { await firebase.auth().signOut(); 
 const dayOf = i => { let d = i; while (d + N <= today()) d += N; return d; };
 const works = id => POEMS.map((p, i) => {
   const mine = id === me || id === 'me', pub = clean(docs.get(mine ? me : id)?.[p.key], p), here = mine && !pub ? clean(store.kept[p.key], p) || (store.drafts[p.key]?.some(s => s.trim()) ? { lines: store.drafts[p.key], at: 0 } : null) : null;
+  if (!mine && i > today()) return null;   // a poem that has not opened yet stays out of sight
   return pub ? { p, i, ...pub, pub: true } : here ? { p, i, ...here } : null;
 }).filter(Boolean).sort((a, b) => b.at - a.at);
 const nameOf = id => text(docs.get(id)?._name, 40).trim() || works(id).find(w => w.pub && w.who !== 'Anonymous')?.who || 'Anonymous';
 const workEl = w => el('article', { class: 'tr' },
-  el('h3', {}, w.i <= today() + AHEAD ? el('a', { href: '#day-' + (dayOf(w.i) + 1) }, w.p.title) : w.p.title),
+  el('h3', {}, w.i <= today() ? el('a', { href: '#day-' + (dayOf(w.i) + 1) }, w.p.title) : w.p.title),
   el('small', {}, w.p.by + ' · ' + w.p.tongue + ' · ' + (w.pub ? 'published, ' + ago(w.at) : 'not published, only in this browser')),
   el('div', { class: 'vs' }, w.lines.filter(s => s.trim()).map(s => el('p', {}, s))));
 const drawPerson = () => {
@@ -606,6 +612,11 @@ let wide = 0; const ro = new ResizeObserver(() => { const w = $('lines').clientW
 document.fonts?.ready.then(() => { columns(); fitAll(); spread(); });
 addEventListener('hashchange', route);
 addEventListener('visibilitychange', () => { if (!document.hidden && !/^#(day-|me$|by-)/.test(location.hash) && day !== today()) route(); });   // a tab left open overnight moves on to the new day
+let last = today(); setInterval(() => {   // at midnight the new poem opens; someone in the middle of writing is left where they are
+  const t = today(); if (t === last) return; last = t;
+  const busy = document.activeElement?.matches('.ta,#name,#uname') || (poem && draft().some(x => x.trim()));
+  if (!busy && !/^#(day-|me$|by-)/.test(location.hash)) route(); else link($('next'), day + 1, day < t);
+}, 1000);
 
 /* A new version of the page reloads it for everyone; hand the draft across. */
 const hot = window.claude?.hot;
