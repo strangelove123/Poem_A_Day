@@ -35,7 +35,7 @@ button{cursor:pointer}
 .when a{padding:8px 12px;font-size:18px;line-height:1}
 .when a:hover{color:var(--green)}
 .when a[aria-disabled]{opacity:.25;pointer-events:none}
-#poem{padding:clamp(40px,11vh,110px) 0 clamp(36px,9vh,90px)}
+#poem{padding:clamp(20px,5vh,52px) 0 clamp(36px,9vh,90px)}
 .oe{margin:0;padding:5px 0;font-family:var(--serif);font-size:clamp(23px,5.4vw,31px);line-height:1.45;text-wrap:balance}
 .oe.cjk{font-size:clamp(30px,7vw,38px);line-height:1.6;letter-spacing:.14em;margin-right:-.14em}
 .w{cursor:help;border-radius:3px;padding:2px 1px;margin:-2px -1px;-webkit-tap-highlight-color:transparent}
@@ -49,6 +49,15 @@ button{cursor:pointer}
 .crib .u{display:inline-flex;align-items:baseline}
 .crib .w{display:inline-flex;flex-direction:column;align-items:center}
 .crib .g,.crib .r{display:block}.crib .p{display:none}.crib .f::after{content:attr(data-p);display:inline-block}
+#crib{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:0 0 clamp(18px,3.5vh,32px);padding:8px 18px 8px 14px;border:1px solid var(--rule);border-radius:99px;background:none;font-size:16px}
+#crib:hover{border-color:var(--green)}
+#crib[aria-checked=true]{background:var(--tint);border-color:var(--green);color:var(--green)}
+.knob{position:relative;width:36px;height:20px;border-radius:99px;background:var(--dim);transition:background .15s}
+.knob::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--bg);transition:transform .15s}
+#crib[aria-checked=true] .knob{background:var(--green)}#crib[aria-checked=true] .knob::after{transform:translateX(16px)}
+@media(prefers-reduced-motion:reduce){.knob,.knob::after{transition:none}}
+.crib .g b{display:block;font-weight:400;color:var(--ink)}
+.crib .g i{display:block;max-width:7.5em;margin-inline:auto;font-style:normal;text-wrap:balance}
 .by{margin:clamp(30px,6vh,54px) 0 0;color:var(--dim);font-size:15px;text-wrap:balance}
 .intro{margin:4px auto 0;max-width:46ch;color:var(--dim);font-size:15px;text-wrap:pretty}
 </style>
@@ -58,10 +67,10 @@ button{cursor:pointer}
   <a id="next" href="#today" aria-label="The day after">›</a>
 </nav>
 <section id="poem" aria-label="The poem">
+  <button id="crib" type="button" role="switch" aria-checked="false"><span class="knob" aria-hidden="true"></span>Word for word</button>
   <div id="lines"></div>
   <p class="by" id="by"></p>
   <p class="intro" id="intro"></p>
-  <button class="quiet" id="crib" type="button" aria-pressed="false">word for word</button>
 </section>
 
 <style>
@@ -137,12 +146,13 @@ button{cursor:pointer}
 <div id="card" role="dialog" aria-label="Meaning of the word" hidden>
   <div class="ch"><strong id="c-word"></strong><span id="c-sound"></span></div>
   <p class="mean" id="c-mean"></p>
-  <dl><dt>Here</dt><dd id="c-here"></dd><dt>Dictionary form</dt><dd id="c-from"></dd></dl>
+  <dl><dt>In this line</dt><dd id="c-line"></dd><dt>Grammar</dt><dd id="c-here"></dd><dt>Dictionary form</dt><dd id="c-from"></dd></dl>
   <p class="cn" id="c-note"></p>
   <div class="cf"><a id="c-link" target="_blank" rel="noopener">Wiktionary</a><span class="step"><button type="button" id="c-prev" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" id="c-next" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button><button type="button" id="c-shut" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></span></div>
 </div>
 
 <script src="poems.js"></script>
+<script src="senses.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 {
@@ -181,11 +191,18 @@ let poem, day = -1, words = [], open = new Set();
 const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 
 /* ---- the poem and the lines you write ---- */
+const fuller = (from, g) => (typeof SENSES === 'undefined' ? null : SENSES[poem.lang]?.[from]) || g;   // every dictionary meaning, or the short gloss when there is none
+const some = full => {   // the first few meanings, to fit under a word; the card has them all
+  const parts = full.replace(/\s*\([^)]*\)/g, '').split(/(?<=[,;])\s*/).filter(p => /\w/.test(p)); let out = parts.shift() || '';
+  while (parts.length && (out + ' ' + parts[0]).length <= 30) out += ' ' + parts.shift();
+  return parts.length ? out.replace(/[,;]$/, '') + '…' : out;
+};
 const wordEl = ([w, g, from, here, r, note], first) => {
   const [, form, stop] = w.match(/^(.*?)((?:\s?[.,;:?!…·»”—])*)$/u), f = el('span', { class: 'f', 'data-p': stop || null });
   f.append(form);
-  const n = el('span', { class: 'w' + (note ? ' n' : ''), role: 'button', tabindex: words.length ? -1 : 0 }, f, r && el('span', { class: 'r', lang: 'en' }, r), el('span', { class: 'g', lang: 'en' }, g));
-  n.data = { g, from: from || form, here, r, note }; n.form = form; n.onclick = () => touch && cur === n ? shut() : reveal(n, touch); words.push(n);
+  const full = fuller(from || form, g), same = full === g || full.split(/[,;]/)[0] === g;   // no need to say the same thing twice
+  const n = el('span', { class: 'w' + (note ? ' n' : ''), role: 'button', tabindex: words.length ? -1 : 0 }, f, r && el('span', { class: 'r', lang: 'en' }, r), el('span', { class: 'g', lang: 'en' }, !same && el('b', {}, g), el('i', {}, some(full))));
+  n.data = { g, full, same, from: from || form, here, r, note }; n.form = form; n.onclick = () => touch && cur === n ? shut() : reveal(n, touch); words.push(n);
   return el('span', { class: 'u' }, n, stop && el('span', { class: 'p' }, stop));
 };
 const fit = t => { t.style.height = '0'; t.style.height = Math.max(42, t.scrollHeight + 1) + 'px'; };
@@ -377,7 +394,7 @@ const reveal = (n, hold = false) => {
   clearTimeout(tIn); clearTimeout(tOut);
   if (cur !== n) { cur?.classList.remove('on'); n.classList.add('on'); }
   cur = n; held = hold; const w = n.data;
-  $('c-word').textContent = n.form; $('c-word').lang = poem.lang; $('c-sound').textContent = w.r || ''; $('c-mean').textContent = w.g; $('c-here').textContent = w.here;
+  $('c-word').textContent = n.form; $('c-word').lang = poem.lang; $('c-sound').textContent = w.r || ''; $('c-mean').textContent = w.full; $('c-line').textContent = w.g; $('c-line').hidden = $('c-line').previousSibling.hidden = w.same; $('c-here').textContent = w.here;
   $('c-from').textContent = w.from; $('c-from').lang = poem.lang;
   $('c-note').textContent = w.note || ''; $('c-note').hidden = !w.note;
   $('c-link').href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(w.from);
@@ -411,7 +428,7 @@ addEventListener('keydown', e => {
 $('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-shut').onclick = shut;
 
 /* ---- controls ---- */
-const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); };
+const cribOn = () => { $('crib').setAttribute('aria-checked', store.crib); L.classList.toggle('crib', store.crib); };
 $('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); fitAll(); }; cribOn();
 $('all').onclick = () => { open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
 $('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
