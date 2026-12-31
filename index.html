@@ -109,7 +109,7 @@ button{cursor:pointer}
 .peek{display:flex;justify-content:space-between;align-items:baseline;gap:16px;width:100%;min-height:48px;padding:9px 0;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;font:22px/30px var(--serif)}
 .peek span{flex:none;font:16px/1.5 var(--sans);color:var(--green)}.peek:hover:not(:disabled){color:var(--green)}.peek:disabled{cursor:default}
 .list{display:grid;gap:38px}.list:not(:empty){margin-top:26px}
-.sort{display:flex;align-items:center;gap:4px;margin:4px 0 -14px -10px;color:var(--dim);font-size:15px}.sort button{min-height:40px;padding:6px 10px}
+.sort{display:flex;align-items:center;gap:4px;margin:12px 0 -8px -10px;color:var(--dim);font-size:15px}.sort button{min-height:40px;padding:6px 10px}
 .rest{margin-top:26px;min-height:44px;padding-inline:0!important;color:var(--green)!important;font-size:16px!important}
 #ask{margin:0;color:var(--dim);font-size:16px}
 .cm{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:20px;align-items:start}.cm header a:hover{color:var(--green)}
@@ -130,11 +130,11 @@ button{cursor:pointer}
 </style>
 <section id="translations">
   <p id="ask" hidden>Vote for the translations you like best.</p>
-  <div class="sort" id="sort" role="group" aria-label="Order" hidden><button class="quiet" id="by-top" type="button">most votes</button><button class="quiet" id="by-new" type="button">newest</button></div>
   <div class="group" id="books"><button class="peek" id="peek-books" type="button" aria-expanded="false" aria-controls="list-books">Published translations<span></span></button>
+    <div class="sort" id="sort-books" role="group" aria-label="Order of published translations" hidden><button class="quiet" data-by="top" type="button">most votes</button><button class="quiet" data-by="new" type="button">newest</button></div>
     <div class="list" id="list-books"></div></div>
   <div class="group" id="folks"><button class="peek" id="peek-folks" type="button" aria-expanded="false" aria-controls="list-folks">Readers’ translations<span></span></button>
-    <div class="list" id="list-mine"></div>
+    <div class="sort" id="sort-folks" role="group" aria-label="Order of readers’ translations" hidden><button class="quiet" data-by="top" type="button">most votes</button><button class="quiet" data-by="new" type="button">newest</button></div>
     <div class="list" id="list-folks"></div>
     <button class="quiet rest" id="rest" type="button" hidden></button></div>
   <p id="readers" hidden></p>
@@ -273,7 +273,8 @@ const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { loc
 let poem, day = -1, words = [], open = new Set();
 const peeked = new Set();   // which groups of translations have been asked for, poem by poem; forgotten when the page closes
 const FEW = 5;              // how many readers' translations show before "show all"
-let sortBy = 'top', every = new Set(), order = {};   // order: each list as it stood when it was opened, so nothing jumps while people vote
+const sortBy = { books: 'top', folks: 'top' };
+let every = new Set(), order = {};   // order: each list as it stood when it was opened, so nothing jumps while people vote
 const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 
 /* ---- the poem and the lines you write ---- */
@@ -370,14 +371,14 @@ const seen = g => peeked.has(poem.key + '~' + g);
 const groups = () => {
   const vs = versions(); for (const v of vs) v.score = score(v.id);
   const sorted = (g, list, tie) => {      // most votes first, or newest first
-    const rank = (a, b) => sortBy === 'new' ? b.t - a.t : b.score - a.score || tie * (b.t - a.t);
+    const rank = (a, b) => sortBy[g] === 'new' ? b.t - a.t : b.score - a.score || tie * (b.t - a.t);
     if (!order[g] && seen(g)) order[g] = new Map([...list].sort(rank).map((v, i) => [v.id, i]));
     const o = order[g]; return list.sort((a, b) => o ? (o.get(a.id) ?? 1e9) - (o.get(b.id) ?? 1e9) || a.t - b.t : rank(a, b));
   };
-  return { mine: vs.find(v => v.mine), books: sorted('books', vs.filter(v => !v.reader), -1), folks: sorted('folks', vs.filter(v => v.reader && !v.mine), 1) };
+  return { mine: vs.find(v => v.mine), books: sorted('books', vs.filter(v => !v.reader), -1), folks: sorted('folks', vs.filter(v => v.reader), 1) };
 };
 const drawAlts = () => {
-  const g = groups(), others = [...seen('books') ? g.books : [], ...seen('folks') ? g.folks.slice(0, FEW) : []];
+  const g = groups(), others = [...seen('books') ? g.books : [], ...seen('folks') ? g.folks.filter(v => !v.mine).slice(0, FEW) : []];
   $('all').hidden = !others.length;
   document.querySelectorAll('.row').forEach((row, i) => {
     const on = open.has(i) && others.length > 0, btn = row.querySelector('.more'), ul = row.querySelector('.alts');
@@ -403,16 +404,16 @@ const cardOf = v => {
       (v.src || v.note || (owner && v.reader && !v.mine)) && el('small', {}, v.src || v.note, owner && v.reader && !v.mine && el('button', { type: 'button', onclick: e => sure(e.target, () => remove(v.id)) }, 'remove'))));
 };
 const drawOthers = () => {
-  const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length, total = n + (mine ? 1 : 0);
+  const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
+  const few = all ? folks : folks.slice(0, FEW); if (mine && !few.includes(mine)) few.unshift(mine);   // your own is never lost in the crowd
   const head = (g, count) => { const b = $('peek-' + g), on = seen(g) && count > 0; b.setAttribute('aria-expanded', on); b.disabled = !count; b.lastChild.textContent = !count ? '' : on ? 'hide' : 'show ' + count; return on; };
-  const a = head('books', books.length), b = head('folks', total);
-  $('books').hidden = !books.length; $('folks').hidden = !total;
+  const a = head('books', books.length), b = head('folks', n);
+  $('books').hidden = !books.length; $('folks').hidden = !n;
   $('list-books').replaceChildren(...a ? books.map(cardOf) : []);
-  $('list-mine').replaceChildren(...b && mine ? [cardOf(mine)] : []);
-  $('list-folks').replaceChildren(...b ? (all ? folks : folks.slice(0, FEW)).map(cardOf) : []);
-  $('sort').hidden = !(a && books.length > 1 || b && n > 1); $('by-top').setAttribute('aria-pressed', sortBy === 'top'); $('by-new').setAttribute('aria-pressed', sortBy === 'new');
-  $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + total;
-  $('ask').hidden = !(a || b && n) || !shared();
+  $('list-folks').replaceChildren(...b ? few.map(cardOf) : []);
+  for (const [g, on] of [['books', a && books.length > 1], ['folks', b && n > 1]]) { $('sort-' + g).hidden = !on; for (const x of $('sort-' + g).children) x.setAttribute('aria-pressed', x.dataset.by === sortBy[g]); }
+  $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + n;
+  $('ask').hidden = !(a || b && folks.some(v => !v.mine)) || !shared();
   if (/^(up|down)-/.test(at)) $(at)?.focus({ preventScroll: true });
   $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
   $('readers').hidden = !$('readers').textContent;
@@ -438,7 +439,7 @@ const publish = async () => {
     try {
       const doc = await mineNow(me); doc[p.key] = rec; named(doc, rec.name); store.named = rec.name;
       await db.doc('translations/' + me).set(doc);
-      docs.set(me, doc); delete store.kept[p.key]; save();
+      docs.set(me, doc); delete store.kept[p.key]; delete order.folks; save();
       if (p === poem) drawOthers();
       say('Published. It’s with the readers’ translations below.');
       $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
@@ -659,7 +660,7 @@ const spread = () => {
 const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); spread(); };
 $('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); }; cribOn();
 for (const g of ['books', 'folks']) $('peek-' + g).onclick = () => { const k = poem.key + '~' + g; peeked.has(k) ? peeked.delete(k) : peeked.add(k); delete order[g]; if (g === 'folks') every.delete(poem.key); open = new Set(); drawOthers(); };
-for (const by of ['top', 'new']) $('by-' + by).onclick = () => { sortBy = by; order = {}; drawOthers(); };
+for (const g of ['books', 'folks']) for (const x of $('sort-' + g).children) x.onclick = () => { sortBy[g] = x.dataset.by; delete order[g]; drawOthers(); };
 $('rest').onclick = () => { const more = !every.has(poem.key); more ? every.add(poem.key) : every.delete(poem.key); drawOthers(); if (!more) $('peek-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
 $('all').onclick = () => { open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
 $('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
