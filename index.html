@@ -97,7 +97,7 @@ button{cursor:pointer}
 <div class="foot">
 <form id="sign" autocomplete="off" aria-label="Publish your translation">
   <input id="name" maxlength="40" placeholder="username" aria-label="Username">
-  <p class="acts"><button class="quiet" id="post" type="button">publish</button><button class="quiet" id="copy" type="button">copy</button><button class="quiet" id="down" type="button" hidden>take down</button></p>
+  <p class="acts"><button class="quiet" id="post" type="button">publish</button><button class="quiet" id="copy" type="button">copy</button><button class="quiet" id="share" type="button" hidden>share</button><button class="quiet" id="down" type="button" hidden>take down</button></p>
   <p id="say" role="status"></p>
 </form>
 <div class="about"><p class="by" id="by"></p><p class="intro" id="intro"></p></div>
@@ -196,6 +196,21 @@ button{cursor:pointer}
     </figure>
   </div>
   <div class="go-on"><button id="begin" type="button">Go to the poem</button></div>
+</dialog>
+
+<style>
+#send{width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:16px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto}
+#send::backdrop{background:rgb(0 0 0/.35)}
+#pic{display:block;margin:auto;max-width:100%;height:auto;max-height:calc(100dvh - 170px);border:1px solid var(--rule)}
+.ways{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.ways>*{min-height:44px;padding:9px 14px;border:1px solid var(--rule);border-radius:4px;background:none;font-size:16px;line-height:24px}
+.ways>*:hover{color:var(--green);border-color:var(--green)}
+#sent{margin:8px 0 0;min-height:21px;text-align:center;color:var(--dim);font-size:14px}
+</style>
+<dialog id="send" aria-label="Share your translation">
+  <img id="pic" width="1080" height="1350" alt="">
+  <div class="ways"><button id="give" type="button" hidden>share</button><a id="keep" download="my-translation.png">save picture</a><button id="linkit" type="button">copy link</button><button id="nosend" type="button">close</button></div>
+  <p id="sent" role="status"></p>
 </dialog>
 
 <div id="card" role="dialog" aria-label="Meaning of the word" hidden>
@@ -377,7 +392,7 @@ const drawOthers = () => {
   $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
   $('readers').hidden = !$('readers').textContent;
   $('post').textContent = mine ? 'update' : 'publish';
-  $('down').hidden = !mine;
+  $('down').hidden = $('share').hidden = !mine;
   drawAlts(); drawPerson();
 };
 
@@ -644,6 +659,65 @@ let last = today(); setInterval(() => {   // at midnight the new poem opens; som
   const busy = document.activeElement?.matches('.ta,#name,#uname') || (poem && draft().some(x => x.trim()));
   if (!busy && !/^#(day-|me$|by-)/.test(location.hash)) route(); else link($('next'), day + 1, day < t);
 }, 1000);
+
+/* ---- sharing: a picture of the poem and your version, line beside line ---- */
+const SITE = 'https://poetrytranslationproject.com/';
+const picture = async v => {
+  const W = 1080, H = 1350, pad = 84, gap = 52, css = getComputedStyle(document.documentElement), serif = css.getPropertyValue('--serif'), sans = css.getPropertyValue('--sans');
+  await Promise.all(['40px "EB Garamond"', '30px "Alegreya Sans"'].map(f => document.fonts.load(f, poem.lines.flat().map(w => w[0]).join('') + v.lines.join('') + 'a').catch(() => {})));
+  const c = el('canvas', { width: W, height: H }), x = c.getContext('2d'); x.textBaseline = 'alphabetic';
+  const wrap = (bits, sep, room) => {     // break between words; a single word too long for the column is broken inside
+    const out = []; let row = '';
+    for (const b of bits) {
+      const next = row ? row + sep + b : b;
+      if (x.measureText(next).width <= room) { row = next; continue; }
+      if (row) out.push(row); row = '';
+      for (const ch of b) { if (row && x.measureText(row + ch).width > room) { out.push(row); row = ''; } row += ch; }
+    }
+    if (row) out.push(row); return out;
+  };
+  const sep = poem.join ?? ' ', theirs = poem.lines.map(l => l.map(w => w[0])), ours = v.lines.map(l => l.trim().split(/\s+/).filter(Boolean)), top = 190, foot = H - 210;
+  let size = 50, whole = true, rows, left, high;
+  for (; ; size -= 2) {                   // the largest lettering that keeps every line whole; if that gets too small, lines may break
+    const big = poem.cjk ? size * 1.1 : size;
+    x.font = big + 'px ' + serif; const most = Math.max(...theirs.map(b => x.measureText(b.join(sep)).width));
+    left = Math.min(Math.ceil(most) + 1, (W - pad * 2 - gap) * (whole ? .66 : .48));
+    const a = theirs.map(b => wrap(b, sep, left)); x.font = size + 'px ' + serif;
+    const b = ours.map(b => wrap(b, ' ', W - pad * 2 - gap - left));
+    rows = a.map((t, i) => ({ a: t, b: b[i], h: Math.max(t.length, b[i].length) * size * 1.28 }));
+    high = rows.reduce((n, o) => n + o.h, 0) + (rows.length - 1) * size * .75;
+    if (high <= foot - top && !(whole && rows.some(o => o.a.length > 1 || o.b.length > 1))) break;
+    if (whole && size <= 34) { whole = false; size = 46; } else if (!whole && size <= 18) break;
+  }
+  x.fillStyle = '#fdfdfb'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#6b6a63'; x.font = '32px ' + sans; x.fillText(long(day), pad, 118);
+  let y = top + (foot - top - high) / 2;
+  x.fillStyle = '#1d1c1a';
+  for (const o of rows) {
+    x.font = (poem.cjk ? size * 1.1 : size) + 'px ' + serif; o.a.forEach((t, i) => x.fillText(t, pad, y + size * (.95 + i * 1.28)));
+    x.font = size + 'px ' + serif; o.b.forEach((t, i) => x.fillText(t, pad + left + gap, y + size * (.95 + i * 1.28)));
+    y += o.h + size * .75;
+  }
+  x.fillStyle = '#6b6a63'; x.font = '32px ' + sans; wrap((poem.by + ', translated by ' + v.who).split(' '), ' ', W - pad * 2).slice(0, 2).reverse().forEach((t, i) => x.fillText(t, pad, H - 128 - i * 42));
+  x.fillStyle = '#1d6a52'; x.fillText('poetrytranslationproject.com', pad, H - 82);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/png'));
+};
+const send = $('send'); let shot = null;
+$('share').onclick = async () => {
+  const v = versions().find(v => v.mine); if (!v) return;
+  try {
+    const file = new File([await picture(v)], 'my-translation.png', { type: 'image/png' });
+    if (shot) URL.revokeObjectURL(shot.url);
+    shot = { file, url: URL.createObjectURL(file), link: SITE + '#day-' + (day + 1) };
+    $('pic').src = $('keep').href = shot.url; $('pic').alt = poem.title + ', beside your translation: ' + v.lines.filter(Boolean).join(' / ');
+    $('give').hidden = !navigator.canShare?.({ files: [file] }); $('sent').textContent = '';
+    shut(); send.showModal();
+  } catch { say('The picture couldn’t be made. Try again in a minute.'); }
+};
+$('give').onclick = async () => { try { await navigator.share({ files: [shot.file], text: shot.link }); } catch (e) { if (e?.name !== 'AbortError') $('sent').textContent = 'That didn’t go through. You can save the picture instead.'; } };
+$('linkit').onclick = async () => { try { await navigator.clipboard.writeText(shot.link); $('sent').textContent = 'Link copied. It opens this poem.'; } catch { $('sent').textContent = shot.link; } };
+$('nosend').onclick = () => send.close();
+send.onclick = e => { if (e.target === send) send.close(); };
 
 /* The welcome letter: comes up by itself on a first visit, and from "about" after that. */
 const letter = $('letter'), greet = () => { shut(); letter.showModal(); letter.scrollTop = 0; };
