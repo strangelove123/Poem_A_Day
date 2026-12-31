@@ -108,6 +108,7 @@ button{cursor:pointer}
     <label for="mail-new-to">Get tomorrow’s poem by email</label>
     <div><input id="mail-new-to" type="email" name="email" placeholder="your email" autocomplete="email" required><button class="quiet" type="submit">sign up</button><button class="quiet" id="mail-no" type="button">no thanks</button></div>
   </form>
+  <div id="mail-ask" hidden></div>
 </div>
 <div class="about"><p class="by" id="by"></p><p class="intro" id="intro"></p></div>
 </div>
@@ -175,15 +176,13 @@ button{cursor:pointer}
 .mail div{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
 .mail input[type=email]{flex:1 1 180px;min-width:0;min-height:44px;padding:6px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;color:var(--ink);font-size:16px}
 .mail input:focus{outline:0;border-color:var(--green)}.mail button{min-height:44px}.mail [type=submit]{color:var(--green)}
-#mail-new{margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
-#mail-me{max-width:440px;margin:22px 0 0}#mail-me label,#mail-me input{padding-inline:0}
+#mail-new,#mail-ask{margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+#mail-tick label{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 4px;font-size:16px;cursor:pointer}#mail-tick input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--green)}
+#mail-tick p{margin:0;padding:0 4px;color:var(--dim);font-size:15px}#mail-tick p:empty{display:none}#person #mail-tick{margin:14px 0 0}#person #mail-tick label,#person #mail-tick p{padding-inline:0}
 #daily-mail{max-width:620px;margin:0 auto;padding:12px 0 48px;border-top:1px solid var(--rule)}
 #daily-mail>button{padding-inline:4px;min-height:44px}#daily-mail .mail{max-width:440px}
 </style>
-<div hidden><form class="mail" id="mail-me">
-  <label for="mail-me-to">Receive each day’s poem in your inbox</label>
-  <div><input id="mail-me-to" type="email" name="email" placeholder="your email" autocomplete="email" required><button class="quiet" type="submit">sign up</button></div>
-</form></div>
+<div id="mail-spare" hidden><div id="mail-tick"><label><input id="mail-on" type="checkbox"> Receive each day’s poem in your inbox</label><p id="mail-said" role="status"></p></div></div>
 <section id="daily-mail" aria-label="Daily email" hidden>
   <button class="quiet" id="mail-open" type="button" aria-expanded="false" aria-controls="mail-all">daily email</button>
   <form class="mail" id="mail-all" hidden>
@@ -388,7 +387,7 @@ const show = d => {
   $('intro').textContent = poem.intro; $('intro').hidden = !poem.intro;
   $('lines').replaceChildren(...poem.lines.map(rowEl));
   $('by').textContent = poem.by + ' · ' + poem.tongue + ' · ' + poem.where;
-  say(''); $('mail-new').hidden = true;
+  say(''); $('mail-new').hidden = true; asked = false; drawMail();
   columns(); fitAll(); drawOthers(); spread();
 };
 const route = () => {
@@ -541,7 +540,7 @@ const vote = (id, n) => {                // each press moves the score by one: w
 /* ---- accounts: everyone starts with an anonymous id; signing in with Google keeps that id, or moves its work to the account they already had ---- */
 let user = null, note = '';
 const signed = () => !!user && !user.isAnonymous;
-const setUser = u => { user = u; me = u ? u.uid : null; owner = !!u && !u.isAnonymous && me === OWNER; $('acct').textContent = signed() ? 'your translations' : 'sign in'; mailMeTo.value = signed() && u.email || ''; };
+const setUser = u => { user = u; me = u ? u.uid : null; owner = !!u && !u.isAnonymous && me === OWNER; $('acct').textContent = signed() ? 'your translations' : 'sign in'; loadMail(); };
 const keep = () => { clearTimeout(saving); localStorage.setItem(KEY, JSON.stringify(store)); };
 const moveIn = async () => {            // work carried over from an anonymous id; stays in this browser until it has safely arrived
   const m = store.move; if (!m || !me) return;
@@ -597,14 +596,47 @@ const workEl = w => el('article', { class: 'tr' },
   el('h3', {}, w.i <= today() ? el('a', { href: slug(dayOf(w.i)) }, w.p.title) : w.p.title),
   el('small', {}, w.p.by + ' · ' + w.p.tongue + ' · ' + (w.pub ? 'published, ' + ago(w.at) : 'not published, only in this browser')),
   el('div', { class: 'vs' }, w.lines.filter(s => s.trim()).map(s => el('p', {}, s))));
-const mailMe = $('mail-me'), mailMeTo = $('mail-me-to');   // shown on a signed-in person's own page, with their address filled in
+
+/* Signed in, the daily email is one checkbox instead of a form. It shows what the list itself says, so it's right on every device.
+   mailOn is true or false once known, null while asking, and 'none' if we can't tell: then the form is shown as for anyone else. */
+const tick = $('mail-tick'), tickBox = $('mail-on'); let mailOn = null, mailWas = '', asked = false, mailTurn = 0;
+const ownPage = () => { const m = location.hash.match(/^#(?:me|by-(.+))$/); return !!m && (!m[1] || m[1] === me); };
+const ticking = () => !!MAIL && signed() && typeof mailOn === 'boolean';
+const askList = async want => {
+  const r = await fetch(MAIL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: await user.getIdToken(), want }), signal: AbortSignal.timeout(15000) });
+  const d = r.ok && await r.json(); if (!d || typeof d.on !== 'boolean') throw 0; return d.on;
+};
+const drawMail = () => {                    // one place to sign up at a time
+  if (!MAIL) return;
+  const on = ticking(), own = ownPage(), mode = on ? 'tick' : store.mail === 'yes' ? 'folded' : 'form', held = document.activeElement === tickBox;
+  $('daily-mail').hidden = signed() && mailOn === null || on && (own || asked);
+  $('mail-ask').hidden = !(on && asked && !own);
+  if (on && !own) (asked ? $('mail-ask') : $('daily-mail')).append(tick); else if (!on) $('mail-spare').append(tick);
+  if (on) { tickBox.checked = mailOn; $('mail-new').hidden = true; }
+  if (mode !== mailWas) { mailWas = mode; $('mail-open').hidden = mode !== 'folded'; $('mail-all').hidden = mode !== 'form'; $('mail-open').setAttribute('aria-expanded', mode === 'form'); }
+  if (held && tick.offsetHeight) tickBox.focus();
+};
+const loadMail = async () => {
+  const turn = ++mailTurn; mailOn = null; $('mail-said').textContent = ''; drawMail();
+  if (!MAIL || !signed()) return;
+  let on; try { on = await askList(); } catch { on = 'none'; }
+  if (turn !== mailTurn) return;            // someone else has signed in since
+  mailOn = on; if (on === true) { store.mail = 'yes'; save(); }
+  drawMail(); drawPerson();
+};
+tickBox.onchange = async () => {
+  const want = tickBox.checked, turn = mailTurn, to = user.email; tickBox.disabled = true; $('mail-said').textContent = '';
+  let said; try { await askList(want); said = want ? 'You’re signed up. Poems will go to ' + to + '.' : 'You won’t get any more emails.'; } catch { said = 'That didn’t go through. Try again in a minute.'; }
+  tickBox.disabled = false; if (turn !== mailTurn) return;
+  if (!said.startsWith('That')) { mailOn = want; store.mail = want ? 'yes' : 'no'; save(); }
+  tickBox.checked = mailOn; $('mail-said').textContent = said; tickBox.focus({ preventScroll: true });
+};
 const drawPerson = () => {
-  const m = location.hash.match(/^#(?:me|by-(.+))$/), offer = !!(m && MAIL && signed() && store.mail !== 'yes' && (!m[1] || m[1] === me));
-  $('daily-mail').hidden = !MAIL || offer;           // one place to sign up at a time
+  const m = location.hash.match(/^#(?:me|by-(.+))$/), offer = ownPage() && ticking(); drawMail();
   if (!m) return;
   const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait';
   const folk = own ? [...docs.keys()].filter(k => k !== me).map(k => ({ k, who: nameOf(k), n: works(k).length })).filter(f => f.n).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)) : [];
-  const typing = document.activeElement === mailMeTo, at = document.activeElement?.id === 'uname' ? document.activeElement.selectionStart : null;
+  const typing = document.activeElement === tickBox, at = document.activeElement?.id === 'uname' ? document.activeElement.selectionStart : null;
   $('person').replaceChildren(...[
     el('h1', {}, own ? 'Your translations' : wait ? '…' : nameOf(id)),
     own && signed() && el('p', {}, 'Signed in as ' + (user.email || 'you') + '. Only you can see this address. ', el('button', { class: 'quiet', type: 'button', onclick: signOut }, 'sign out')),
@@ -613,7 +645,7 @@ const drawPerson = () => {
     own && !wait && shared() && el('form', { class: 'who', onsubmit: rename }, el('label', { for: 'uname' }, 'Username'),
       el('input', { id: 'uname', maxlength: 40, value: store.name, placeholder: 'Anonymous', autocomplete: 'off', oninput: e => setName(e.target.value) }), el('button', { class: 'quiet', type: 'submit' }, 'save')),
     own && !wait && shared() && el('p', {}, 'Use any name you like. ' + (signed() ? 'Your Google name is never shown.' : '')),
-    offer && mailMe,
+    offer && tick,
     own && note && el('p', { role: 'status' }, note),
     !list.length && el('p', {}, wait ? 'Connecting…' : own ? 'Nothing here yet. What you write will show up here.' : 'Nothing published here.'),
     list.map(workEl),
@@ -622,7 +654,7 @@ const drawPerson = () => {
     folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
     !own && el('p', {}, el('a', { class: 'quiet', href: '#me' }, '‹ all translators')),
   ].flat().filter(Boolean));
-  if (typing && mailMe.isConnected) mailMeTo.focus();
+  if (typing && offer) tickBox.focus();
   if (at !== null) { $('uname')?.focus(); $('uname')?.setSelectionRange(at, at); }
 };
 
@@ -821,13 +853,12 @@ $('nosend').onclick = () => send.close();
 send.onclick = e => { if (e.target === send) send.close(); };
 
 /* The daily email. The address goes to our mail helper (mail/worker.js), which sends a link to confirm it; none are stored here. */
-const askMail = () => { if (MAIL && !store.mail) $('mail-new').hidden = false; };   // after publishing, until answered once
+const askMail = () => { if (!MAIL) return; if (ticking()) { asked = !mailOn && store.mail !== 'no'; drawMail(); } else if (!store.mail) $('mail-new').hidden = false; };   // after publishing, until answered once
 if (MAIL) {
   const box = $('post-box'), tell = (head, note) => { $('post-head').textContent = head; $('post-note').textContent = note; };
   /* The field is open from the start. Once someone has signed up here it folds away behind "daily email", in case they need it again. */
-  const fold = () => { const done = store.mail === 'yes'; $('mail-open').hidden = !done; $('mail-all').hidden = done; $('mail-open').setAttribute('aria-expanded', !done); };
-  $('daily-mail').hidden = false; fold(); let busy = false;
-  for (const f of [$('mail-new'), $('mail-all'), mailMe]) f.onsubmit = async e => {
+  drawMail(); let busy = false;
+  for (const f of [$('mail-new'), $('mail-all')]) f.onsubmit = async e => {
     e.preventDefault(); if (busy) return; busy = true;
     const to = f.elements.email.value.trim(); shut(); tell('One moment…', ''); box.showModal();
     try {
@@ -836,7 +867,7 @@ if (MAIL) {
       else if (!r.ok) throw 0;
       else {
         store.mail = 'yes'; save(); tell('Check your inbox', 'We sent a link to ' + to + '. Press it and you’re signed up.');
-        $('mail-new').hidden = true; fold(); $('mail-new').reset(); $('mail-all').reset(); drawPerson();
+        $('mail-new').hidden = true; mailWas = ''; drawMail(); $('mail-new').reset(); $('mail-all').reset();
       }
     } catch { tell('That didn’t go through', 'Please try again in a few minutes.'); }
     busy = false;

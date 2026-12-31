@@ -1,5 +1,6 @@
 /* The mail helper. It runs on Cloudflare, because sending needs a secret key and a web page can't keep one.
    1. Someone signs up on the site: it emails them a link.        2. They press the link: it adds them to the list, kept by Resend.
+   Someone signed in with Google has a checkbox instead: Google has already checked the address, so it goes straight on or off the list.
    3. Each morning at 7 in New York: it sends the day's poem, read from feed.xml, to everyone on the list. Resend handles unsubscribing.
    Settings, kept in Cloudflare and never here: RESEND_KEY (from Resend) and SECRET (any long random text; it signs the links).
    Schedule, in UTC: 0,20,40 11,12 * * *     Several tries, so one bad moment doesn't cost a day; a poem already sent isn't sent again. */
@@ -56,6 +57,16 @@ const confirm = async (env, email) => {
   need(await api(env, 'POST', at + '/segments/' + list), 'add to list');
 };
 
+/* Who is signed in, going by the pass their browser got from Google. The key is the public one from firebase-config.js. */
+const reader = async pass => {
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyCizdDslcuqnbTWz1EtvF32JhEcoIRLEk4', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: String(pass) }) });
+  if (r.status >= 500) throw new Error('sign-in check: ' + r.status);
+  const u = r.ok && ((await r.json()).users || [])[0];
+  return u && u.email && u.emailVerified ? u.email.toLowerCase() : null;
+};
+const isOn = async (env, email) => { const r = await api(env, 'GET', '/contacts/' + encodeURIComponent(email)); return r.status === 404 ? false : !need(r, 'contact').unsubscribed; };
+const turnOff = async (env, email) => { const r = await api(env, 'PATCH', '/contacts/' + encodeURIComponent(email), { unsubscribed: true }); if (r.status !== 404) need(r, 'turn off'); };
+
 const ny = (now, o) => new Date(now).toLocaleString('en-US', { timeZone: 'America/New_York', ...o });
 const daily = async (env, now) => {
   if (+ny(now, { hour: 'numeric', hourCycle: 'h23' }) !== 7) return 'not 7 yet';   // two UTC hours are listed: one is 7 in summer, the other in winter
@@ -74,11 +85,16 @@ const daily = async (env, now) => {
 export default {
   async fetch(req, env) {
     const head = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' };
-    const say = (status, ok) => new Response(JSON.stringify({ ok }), { status, headers: { ...head, 'Content-Type': 'application/json' } });
+    const say = (status, ok, on) => new Response(JSON.stringify({ ok, on }), { status, headers: { ...head, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: head });
     if (req.method !== 'POST' || req.headers.get('Origin') !== SITE) return say(403, false);
     try {
-      const { email, token } = await req.json();
+      const { email, token, idToken, want } = await req.json();
+      if (idToken) {                                                               // the checkbox: want is true, false, or left out to ask how it stands
+        const who = await reader(idToken); if (!who) return say(401, false);
+        if (want === true) await confirm(env, who); else if (want === false) await turnOff(env, who);
+        return say(200, true, typeof want === 'boolean' ? want : await isOn(env, who));
+      }
       if (token) { const who = await readToken(env, token); if (!who) return say(410, false); await confirm(env, who); return say(200, true); }
       const to = String(email || '').trim().toLowerCase();
       if (to.length > 254 || !/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:".]{2,}$/.test(to)) return say(400, false);
