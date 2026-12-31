@@ -31,9 +31,9 @@ button{cursor:pointer}
 <main>
 <style>
 .top{display:flex;justify-content:space-between;gap:16px;padding-top:14px;font-size:15px;color:var(--dim)}
-.top a{padding:10px 0}.top a:hover{color:var(--green)}#acct{margin-left:auto}
+.top a{padding:10px 0}.top a:hover,#hello:hover{color:var(--green)}#hello{margin-left:auto;padding:10px 0;border:0;background:none}
 </style>
-<header class="top"><a id="home" href="#today" hidden>‹ today’s poem</a><a id="acct" href="#me">sign in</a></header>
+<header class="top"><a id="home" href="#today" hidden>‹ today’s poem</a><button id="hello" type="button">about</button><a id="acct" href="#me">sign in</a></header>
 <div id="daily">
 
 <style>
@@ -171,6 +171,33 @@ button{cursor:pointer}
   .step svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 }
 </style>
+<style>
+#letter{width:min(600px,calc(100vw - 28px));max-height:calc(100dvh - 40px);padding:0;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto;overscroll-behavior:contain}
+#letter::backdrop{background:rgb(0 0 0/.35)}
+.page{padding:clamp(26px,6vw,48px) clamp(22px,7vw,56px) 26px;font:20px/1.5 var(--serif);outline:0}
+.page p{margin:0 0 .9em;text-wrap:pretty}
+.page figure{margin:30px 0 0;padding-top:26px;border-top:1px solid var(--rule)}
+.page blockquote{margin:0;font-size:18px;line-height:1.5;font-style:italic}
+.page blockquote span{display:block;padding-left:1.2em;text-indent:-1.2em}
+.page figcaption{margin-top:14px;color:var(--dim);font:14px/1.5 var(--sans);text-wrap:pretty}
+.go-on{position:sticky;bottom:0;padding:12px;background:var(--bg);border-top:1px solid var(--rule);text-align:center}
+.go-on button{min-height:44px;padding:8px 24px;border:1px solid var(--green);border-radius:4px;background:none;color:var(--green);font-size:17px}
+.go-on button:hover{background:var(--tint)}
+</style>
+<dialog id="letter" aria-label="Welcome">
+  <div class="page" tabindex="-1" autofocus>
+    <p>Welcome to the Poetry Translation Project. Each day I will post a short poem in its original language. Your task is to translate it.</p>
+    <p>Take as broad or as narrow an approach to translation as you like. As a starting point, you can see the meaning and grammatical form of each word, along with translations that have already been published.</p>
+    <p>Translating poetry, especially from a language you do not know, can be daunting. It takes patience and creativity, but it is deeply satisfying. I hope you will spend some time each day with these poems and share what you’ve made.</p>
+    <p>Best,<br>Joe</p>
+    <figure>
+      <blockquote><span>All praise to the inexhaustible</span><span>Labyrinth of cause and effect</span><span>Which, before unveiling to me the mirror</span><span>Where I shall see no one or shall see some other self,</span><span>Has granted me this perfect contemplation</span><span>Of a language at its dawn.</span></blockquote>
+      <figcaption>From “Embarking on the Study of Anglo-Saxon Grammar,” translated by Alastair Reid, in Jorge Luis Borges, <cite>Selected Poems 1923–1967</cite>, edited by Norman Thomas di Giovanni.</figcaption>
+    </figure>
+  </div>
+  <div class="go-on"><button id="begin" type="button">Go to the poem</button></div>
+</dialog>
+
 <div id="card" role="dialog" aria-label="Meaning of the word" hidden>
   <div class="ch"><strong id="c-word"></strong></div>
   <p class="sound"><span>Pronounced</span> <b id="c-sound"></b></p>
@@ -618,12 +645,20 @@ let last = today(); setInterval(() => {   // at midnight the new poem opens; som
   if (!busy && !/^#(day-|me$|by-)/.test(location.hash)) route(); else link($('next'), day + 1, day < t);
 }, 1000);
 
+/* The welcome letter: comes up by itself on a first visit, and from "about" after that. */
+const letter = $('letter'), greet = () => { shut(); letter.showModal(); letter.scrollTop = 0; };
+$('hello').onclick = greet;
+$('begin').onclick = () => letter.close();
+letter.onclick = e => { if (e.target === letter) letter.close(); };   // a press outside the letter
+letter.onclose = () => { store.met = true; save(); };
+
 /* A new version of the page reloads it for everyone; hand the draft across. */
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ store }));
 route();
 hot?.ready?.(d => { if (d?.store) { Object.assign(store, d.store); $('name').value = store.name; const x = day; day = -1; show(x); } });
 const ready = connect();
+if (!store.met && !$('daily').hidden) greet();
 }
 </script>
 </body>
