@@ -36,28 +36,18 @@ button{cursor:pointer}
 .when a:hover{color:var(--green)}
 .when a[aria-disabled]{opacity:.25;pointer-events:none}
 #poem{padding:clamp(20px,5vh,52px) 0 clamp(36px,9vh,90px)}
-.oe{margin:0;padding:5px 0;font-family:var(--serif);font-size:clamp(23px,5.4vw,31px);line-height:1.45;text-wrap:balance}
-.oe.cjk{font-size:clamp(30px,7vw,38px);line-height:1.6;letter-spacing:.14em;margin-right:-.14em}
-.w{cursor:help;border-radius:3px;padding:2px 1px;margin:-2px -1px;-webkit-tap-highlight-color:transparent}
+.oe{margin:0;padding:2px 0;font-family:var(--serif);font-size:clamp(23px,5.4vw,31px);line-height:calc(1.45em + 16px);text-wrap:balance}
+.oe.cjk{font-size:clamp(30px,7vw,38px);line-height:calc(1.5em + 14px);letter-spacing:.14em;margin-right:-.14em}
+.w{position:relative;cursor:help;border-radius:3px;padding:2px 1px;margin:-2px -1px;-webkit-tap-highlight-color:transparent}
 .w.n .f{text-decoration:underline dotted color-mix(in srgb,var(--dim) 55%,transparent) 1px;text-underline-offset:7px;text-decoration-skip-ink:none}
 .w.on{background:var(--tint);color:var(--green)}
 @media(hover:hover){.w:hover{background:var(--tint);color:var(--green)}}
-.g,.r{display:none;font:14px/17px var(--sans);color:var(--dim);letter-spacing:0}
-.r{font-style:italic}
-.crib .oe{padding:9px 0}
-.crib .half{display:flex;flex-wrap:wrap;justify-content:center;gap:4px .6em}
-.crib .u{display:inline-flex;align-items:baseline}
-.crib .w{display:inline-flex;flex-direction:column;align-items:center}
-.crib .g,.crib .r{display:block}.crib .p{display:none}.crib .f::after{content:attr(data-p);display:inline-block}
-#crib{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:0 0 clamp(18px,3.5vh,32px);padding:8px 18px 8px 14px;border:1px solid var(--rule);border-radius:99px;background:none;font-size:16px}
-#crib:hover{border-color:var(--green)}
-#crib[aria-checked=true]{background:var(--tint);border-color:var(--green);color:var(--green)}
-.knob{position:relative;width:36px;height:20px;border-radius:99px;background:var(--dim);transition:background .15s}
-.knob::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--bg);transition:transform .15s}
-#crib[aria-checked=true] .knob{background:var(--green)}#crib[aria-checked=true] .knob::after{transform:translateX(16px)}
-@media(prefers-reduced-motion:reduce){.knob,.knob::after{transition:none}}
-.crib .g b{display:block;font-weight:400;color:var(--ink)}
-.crib .g i{display:block;max-width:7.5em;margin-inline:auto;font-style:normal;text-wrap:balance}
+/* Word for word: each meaning floats in the space under its word, outside the layout, so turning it on moves nothing. */
+.g{display:none;position:absolute;top:100%;left:50%;width:max-content;transform:translateX(calc(-50% + var(--dx,0px)));margin-top:-3px;font:13px/12px var(--sans);color:var(--green);letter-spacing:0;text-align:center;text-indent:0;pointer-events:none}
+.crib .g{display:block}
+@media(max-width:640px){.g{font-size:11px;line-height:11px}}
+#crib{min-height:44px;margin:0 0 clamp(10px,2vh,20px);padding:8px 14px;border:0;background:none;color:var(--ink);font-size:17px}
+#crib:hover,#crib[aria-pressed=true]{color:var(--green)}
 .by{margin:clamp(30px,6vh,54px) 0 0;color:var(--dim);font-size:15px;text-wrap:balance}
 .intro{margin:4px auto 0;max-width:46ch;color:var(--dim);font-size:15px;text-wrap:pretty}
 </style>
@@ -67,7 +57,7 @@ button{cursor:pointer}
   <a id="next" href="#today" aria-label="The day after">›</a>
 </nav>
 <section id="poem" aria-label="The poem">
-  <button id="crib" type="button" role="switch" aria-checked="false"><span class="knob" aria-hidden="true"></span>Word for word</button>
+  <button id="crib" type="button" aria-pressed="false">word for word</button>
   <div id="lines"></div>
   <p class="by" id="by"></p>
   <p class="intro" id="intro"></p>
@@ -192,16 +182,11 @@ const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 
 /* ---- the poem and the lines you write ---- */
 const fuller = (from, g) => (typeof SENSES === 'undefined' ? null : SENSES[poem.lang]?.[from]) || g;   // every dictionary meaning, or the short gloss when there is none
-const some = full => {   // the first few meanings, to fit under a word; the card has them all
-  const parts = full.replace(/\s*\([^)]*\)/g, '').split(/(?<=[,;])\s*/).filter(p => /\w/.test(p)); let out = parts.shift() || '';
-  while (parts.length && (out + ' ' + parts[0]).length <= 30) out += ' ' + parts.shift();
-  return parts.length ? out.replace(/[,;]$/, '') + '…' : out;
-};
 const wordEl = ([w, g, from, here, r, note], first) => {
   const [, form, stop] = w.match(/^(.*?)((?:\s?[.,;:?!…·»”—])*)$/u), f = el('span', { class: 'f', 'data-p': stop || null });
   f.append(form);
   const full = fuller(from || form, g), same = full === g || full.split(/[,;]/)[0] === g;   // no need to say the same thing twice
-  const n = el('span', { class: 'w' + (note ? ' n' : ''), role: 'button', tabindex: words.length ? -1 : 0 }, f, r && el('span', { class: 'r', lang: 'en' }, r), el('span', { class: 'g', lang: 'en' }, !same && el('b', {}, g), el('i', {}, some(full))));
+  const n = el('span', { class: 'w' + (note ? ' n' : ''), role: 'button', tabindex: words.length ? -1 : 0 }, el('span', { class: 'g', lang: 'en' }, g), f);   // the meaning comes first so that a line break can never fall between the two
   n.data = { g, full, same, from: from || form, here, r, note }; n.form = form; n.onclick = () => touch && cur === n ? shut() : reveal(n, touch); words.push(n);
   return el('span', { class: 'u' }, n, stop && el('span', { class: 'p' }, stop));
 };
@@ -249,7 +234,7 @@ const show = d => {
   $('by').textContent = poem.by + ' · ' + poem.tongue + ' · ' + poem.where;
   $('yours').replaceChildren(...poem.lines.map(boxEl));
   say('');
-  fitAll(); drawOthers();
+  fitAll(); drawOthers(); spread();
 };
 const route = () => { const m = location.hash.match(/^#day-(\d+)$/), t = today(), d = m && +m[1] >= 1 && +m[1] - 1 <= t + AHEAD ? +m[1] - 1 : t; if (d !== day) { const again = day >= 0; show(d); if (again) scrollTo(0, 0); } };
 
@@ -428,8 +413,38 @@ addEventListener('keydown', e => {
 $('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-shut').onclick = shut;
 
 /* ---- controls ---- */
-const cribOn = () => { $('crib').setAttribute('aria-checked', store.crib); L.classList.toggle('crib', store.crib); };
-$('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); fitAll(); }; cribOn();
+/* Keep neighbouring meanings apart: nudge them sideways, and put the longer ones on two lines where a row is crowded. */
+const spread = () => {
+  if (!store.crib) return;
+  const rows = new Map();
+  for (const n of words) {
+    const g = n.querySelector('.g'), b = n.getBoundingClientRect(), y = Math.round(b.top / 8);
+    g.style.width = ''; g.style.setProperty('--dx', '0px');
+    const o = { g, mid: b.left + b.width / 2, w: g.offsetWidth, two: !/\s/.test(g.textContent) };
+    const k = [y, y - 1, y + 1].find(k => rows.has(k)) ?? y; rows.has(k) ? rows.get(k).push(o) : rows.set(k, [o]);
+  }
+  const gap = 7, edge = 4, right = document.documentElement.clientWidth - edge;
+  const settle = row => {
+    for (const o of row) o.x = o.mid;
+    for (let t = 0; t < 60; t++) {
+      for (let i = 1; i < row.length; i++) { const a = row[i - 1], b = row[i], over = (a.w + b.w) / 2 + gap - (b.x - a.x); if (over > 0) { a.x -= over / 2; b.x += over / 2; } }
+      for (const o of row) o.x = Math.max(edge + o.w / 2, Math.min(right - o.w / 2, o.x));
+    }
+    return Math.max(...row.map(o => Math.abs(o.x - o.mid)));
+  };
+  for (const row of rows.values()) {
+    while (settle(row) > 9) {
+      const o = row.filter(o => !o.two).sort((a, b) => b.w - a.w)[0]; if (!o) break;
+      o.two = true; o.g.style.width = 'min-content';
+      const parts = o.g.textContent.split(' '), full = o.w; let w = o.g.offsetWidth;   // the narrowest width that keeps it to two lines
+      if (parts.length > 2) while (o.g.offsetHeight > 26 && w < full) o.g.style.width = (w += 3) + 'px';
+      o.w = o.g.offsetWidth;
+    }
+    for (const o of row) o.g.style.setProperty('--dx', (o.x - o.mid).toFixed(1) + 'px');
+  }
+};
+const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); spread(); };
+$('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); }; cribOn();
 $('all').onclick = () => { open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
 $('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
 $('name').value = store.name;
@@ -446,8 +461,8 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(poem.title + ' (' + poem.by + ')\n\n' + lines.join('\n') + ($('name').value.trim() ? '\n\n' + $('name').value.trim() : '')); say('Copied.'); }
   catch { say('This view doesn’t allow copying. Select your lines and copy them by hand.'); }
 };
-let wide = 0; const ro = new ResizeObserver(() => { const w = $('yours').clientWidth; if (w !== wide) { wide = w; fitAll(); if (cur) place(); } }); ro.observe($('yours'));
-document.fonts?.ready.then(fitAll);
+let wide = 0; const ro = new ResizeObserver(() => { const w = $('yours').clientWidth; if (w !== wide) { wide = w; fitAll(); spread(); if (cur) place(); } }); ro.observe($('yours'));
+document.fonts?.ready.then(() => { fitAll(); spread(); });
 addEventListener('hashchange', route);
 addEventListener('visibilitychange', () => { if (!document.hidden && !location.hash.startsWith('#day-') && day !== today()) route(); });   // a tab left open overnight moves on to the new day
 
