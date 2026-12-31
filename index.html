@@ -219,9 +219,11 @@ button{cursor:pointer}
 .ways{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 .ways>*{min-height:44px;padding:9px 14px;border:1px solid var(--rule);border-radius:4px;background:none;font-size:16px;line-height:24px}
 .ways>*:hover{color:var(--green);border-color:var(--green)}
+#fresh{margin:0 0 14px;text-wrap:balance;text-align:center;font-size:17px}
 #sent{margin:8px 0 0;min-height:21px;text-align:center;color:var(--dim);font-size:14px}
 </style>
 <dialog id="send" aria-label="Share your translation">
+  <p id="fresh" hidden>Published. Here’s a picture to share.</p>
   <img id="pic" width="1080" height="1350" alt="">
   <div class="ways"><button id="give" type="button" hidden>share</button><button id="copypic" type="button" hidden>copy picture</button><a id="keep" download="my-translation.png">save picture</a><button id="linkit" type="button">copy link</button><button id="nosend" type="button">close</button></div>
   <p id="sent" role="status"></p>
@@ -451,12 +453,13 @@ const publish = async () => {
   if (phase === 'wait') { say('Connecting…'); await Promise.race([ready, new Promise(r => setTimeout(r, 8000))]); }
   if (shared()) {
     try {
-      const doc = await mineNow(me); doc[p.key] = rec; named(doc, rec.name); store.named = rec.name;
+      const doc = await mineNow(me), first = !doc[p.key]; doc[p.key] = rec; named(doc, rec.name); store.named = rec.name;
       await db.doc('translations/' + me).set(doc);
       docs.set(me, doc); delete store.kept[p.key]; delete order.folks; save();
       if (p === poem) drawOthers();
       say('Published. It’s with the readers’ translations below.');
       $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
+      if (first && p === poem) offer(true);   // the first time only, so correcting a line doesn't bring it up again
     } catch (e) {
       if (e?.code === 'permission-denied') { mayWrite = false; keepHere(rec); say('Publishing isn’t available right now. Your version is kept in this browser, and Copy will let you send it.'); }
       else if (e?.code === 'resource-exhausted') say('This site has reached its limit for today. Your draft is safe in this browser. Try again tomorrow.');
@@ -751,17 +754,20 @@ const picture = async v => {
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/png'));
 };
 const send = $('send'); let shot = null;
-$('share').onclick = async () => {
-  const v = versions().find(v => v.mine); if (!v) return;
+const offer = async fresh => {            // fresh: it came up by itself, right after publishing
+  const p = poem, v = versions().find(v => v.mine); if (!v) return;
   try {
     const file = new File([await picture(v)], 'my-translation.png', { type: 'image/png' });
+    if (p !== poem || $('daily').hidden || document.querySelector('dialog[open]')) return;   // they have moved on
+    $('fresh').hidden = !fresh;
     if (shot) URL.revokeObjectURL(shot.url);
     shot = { file, url: URL.createObjectURL(file), link: SITE + slug(day) };
     $('pic').src = $('keep').href = shot.url; $('pic').alt = poem.title + ', beside your translation: ' + v.lines.filter(Boolean).join(' / ');
     $('give').hidden = !navigator.canShare?.({ files: [file] }); $('copypic').hidden = !(window.ClipboardItem && navigator.clipboard?.write); $('sent').textContent = '';
     shut(); send.showModal();
-  } catch { say('The picture couldn’t be made. Try again in a minute.'); }
+  } catch { if (!fresh) say('The picture couldn’t be made. Try again in a minute.'); }
 };
+$('share').onclick = () => offer(false);
 /* Only the picture is sent: with a link beside it, some apps paste a second image. The address is on the picture. */
 $('give').onclick = async () => { try { await navigator.share({ files: [shot.file] }); } catch (e) { if (e?.name !== 'AbortError') $('sent').textContent = 'That didn’t go through. You can save the picture instead.'; } };
 $('copypic').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shot.file })]); $('sent').textContent = 'Picture copied.'; } catch { $('sent').textContent = 'Copying isn’t allowed here. You can save the picture instead.'; } };
