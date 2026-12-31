@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A quiet page that shows one short poem to translate each day, five lines at most, from Greek, Latin, Chinese, Japanese, Russian, German, French, Spanish and other languages. The poem sits alone in the middle of the page, and hovering over or tapping a word shows its meaning and grammar. You write your own version line by line underneath, publish it, and can open earlier translators' versions. Arrows beside the date step back and forward through the days. A minimal, calm poem-a-day translation exercise.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Alegreya+Sans:ital,wght@0,400;0,500;1,400&display=swap">
 <style>
-/* One centred column and a lot of white. The poem is the only large thing; everything else is small and grey until you reach for it. */
+/* The poem on the left, your lines beside it, and a lot of white. The poem is the only large thing; everything else is small and grey until you reach for it. */
 :root{color-scheme:light dark;
 --bg:light-dark(#fdfdfb,#151614);--ink:light-dark(#1d1c1a,#e8e6df);--dim:light-dark(#77766f,#9c9a91);
 --rule:light-dark(#e6e5df,#34352f);--tint:light-dark(#e4efe9,#24402f);--green:light-dark(#1d6a52,#7ccaa8);
@@ -16,7 +16,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-text-size-adjust:100%}
-main{max-width:720px;margin-inline:auto;padding:0 20px;text-align:center}
+main{max-width:1120px;margin-inline:auto;padding:0 clamp(18px,4vw,40px)}
 a{color:inherit;text-decoration:none}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -29,15 +29,24 @@ button{cursor:pointer}
 </head>
 <body>
 <main>
+<style>
+.top{display:flex;justify-content:space-between;gap:16px;padding-top:14px;font-size:15px;color:var(--dim)}
+.top a{padding:10px 0}.top a:hover{color:var(--green)}#acct{margin-left:auto}
+</style>
+<header class="top"><a id="home" href="#today" hidden>‹ today’s poem</a><a id="acct" href="#me">sign in</a></header>
+<div id="daily">
 
 <style>
-.when{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:clamp(28px,7vh,72px);color:var(--dim);font-size:15px}
+.when{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:clamp(8px,3vh,32px);color:var(--dim);font-size:15px}
 .when a{padding:8px 12px;font-size:18px;line-height:1}
 .when a:hover{color:var(--green)}
 .when a[aria-disabled]{opacity:.25;pointer-events:none}
-#poem{padding:clamp(20px,5vh,52px) 0 clamp(36px,9vh,90px)}
-.oe{margin:0;padding:2px 0;font-family:var(--serif);font-size:clamp(23px,5.4vw,31px);line-height:calc(1.45em + 16px);text-wrap:balance}
-.oe.cjk{font-size:clamp(30px,7vw,38px);line-height:calc(1.5em + 14px);letter-spacing:.14em;margin-right:-.14em}
+#poem{padding:clamp(16px,4vh,44px) 0 0}
+.heads,.row,.foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;column-gap:clamp(16px,2.5vw,32px)}
+.row{--lh:calc(27px*1.45 + 16px);align-items:start;padding:3px 0}.row.cjk{--lh:calc(34px*1.5 + 14px)}
+.heads{align-items:center;margin-bottom:8px}.heads #all{justify-self:start;padding-inline:4px}
+.oe{margin:0;padding:2px 0;font-family:var(--serif);font-size:27px;line-height:var(--lh);text-wrap:pretty}
+.oe.cjk{font-size:34px;letter-spacing:.14em}
 :lang(la){font-feature-settings:"locl" 0!important}   /* EB Garamond otherwise draws u as v in Latin */
 .w{position:relative;cursor:help;border-radius:3px;padding:2px 1px;margin:-2px -1px;-webkit-tap-highlight-color:transparent}
 .w.n .f{text-decoration:underline dotted color-mix(in srgb,var(--dim) 55%,transparent) 1px;text-underline-offset:7px;text-decoration-skip-ink:none}
@@ -47,10 +56,10 @@ button{cursor:pointer}
 .g{display:none;position:absolute;top:100%;left:50%;width:max-content;transform:translateX(calc(-50% + var(--dx,0px)));margin-top:-3px;font:13px/12px var(--sans);color:var(--green);letter-spacing:0;text-align:center;text-indent:0;pointer-events:none}
 .crib .g{display:block}
 @media(max-width:640px){.g{font-size:11px;line-height:11px}}
-#crib{min-height:44px;margin:0 0 clamp(10px,2vh,20px);padding:8px 14px;border:0;background:none;color:var(--ink);font-size:17px}
-#crib:hover,#crib[aria-pressed=true]{color:var(--green)}
-.by{margin:clamp(30px,6vh,54px) 0 0;color:var(--dim);font-size:15px;text-wrap:balance}
-.intro{margin:4px auto 0;max-width:46ch;color:var(--dim);font-size:15px;text-wrap:pretty}
+#crib,#peek{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font-size:17px}
+#crib{justify-self:start}#crib:hover,#crib[aria-pressed=true],#peek:hover{color:var(--green)}
+.by{margin:0;color:var(--dim);font-size:15px;text-wrap:balance}
+.intro{margin:4px 0 0;max-width:46ch;color:var(--dim);font-size:15px;text-wrap:pretty}
 </style>
 <nav class="when" aria-label="Days">
   <a id="prev" href="#today" aria-label="The day before">‹</a>
@@ -58,42 +67,44 @@ button{cursor:pointer}
   <a id="next" href="#today" aria-label="The day after">›</a>
 </nav>
 <section id="poem" aria-label="The poem">
-  <button id="crib" type="button" aria-pressed="false">word for word</button>
+  <div class="heads"><button id="crib" type="button" aria-pressed="false">word for word</button><button class="quiet" id="all" type="button" aria-pressed="false" hidden>compare line by line</button></div>
   <div id="lines"></div>
-  <p class="by" id="by"></p>
-  <p class="intro" id="intro"></p>
 </section>
 
 <style>
-#sign{margin:0 auto;max-width:560px}
-.ta{display:block;width:100%;min-height:42px;margin:0;padding:6px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;text-align:center;font:21px/30px var(--serif);resize:none;overflow:hidden}
+.foot{padding-top:18px}.about{grid-area:1/1}#sign{grid-area:1/2;margin:0}
+.ta{display:block;width:100%;min-height:var(--lh);margin:0;padding:calc((var(--lh) - 31px)/2 + 3px) 4px calc((var(--lh) - 31px)/2 - 3px);border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif);resize:none;overflow:hidden}
 .ta::placeholder{color:var(--dim);opacity:.7;font-style:italic}
 .ta:focus{outline:0;border-bottom-color:var(--green)}
-.row{position:relative}
-.more{position:absolute;left:100%;top:5px;height:32px;margin-left:6px;padding:0 6px;border:0;background:none;color:var(--dim);display:flex;align-items:center;gap:4px;font-size:14px}
+.more{height:var(--lh);padding:0;border:0;background:none;color:var(--dim);display:flex;align-items:center;gap:4px;font-size:14px}
 .more:hover,.more[aria-expanded=true]{color:var(--green)}
 .more svg{width:9px;height:10px;transition:transform .15s}.more[aria-expanded=true] svg{transform:rotate(180deg)}
-.alts{list-style:none;margin:6px 0 14px;padding:0;font:19px/27px var(--serif);color:var(--dim)}
+.alts{grid-column:2/4;list-style:none;margin:6px 0 14px;padding:0 4px;font:19px/27px var(--serif);color:var(--dim)}
 .alts li{padding:2px 0;text-wrap:balance}
 .alts cite{font:13px/1.4 var(--sans);font-style:normal;margin-left:.5em;opacity:.85}
-@media(max-width:700px){.ta{padding-inline:34px}.more{left:auto;right:-6px;margin:0}}
-#name{display:block;width:100%;margin:22px 0 0;padding:6px;border:0;background:none;text-align:center;color:var(--dim);font-size:15px}
+@media(max-width:760px){
+  .row{grid-template-columns:minmax(0,1fr) 40px;--lh:calc(24px*1.45 + 16px);padding:4px 0 12px}.row.cjk{--lh:calc(31px*1.5 + 14px)}
+  .oe{font-size:24px;grid-column:1/3;padding-bottom:8px}.oe.cjk{font-size:31px}.ta{min-height:44px;padding-block:6px}.more{height:44px}.alts{grid-column:1/3}
+  .heads{display:flex;justify-content:space-between}.foot{display:flex;flex-direction:column;gap:30px}
+}
+#name{display:block;width:100%;margin:0;padding:6px 4px;border:0;background:none;color:var(--dim);font-size:15px}
 #name:focus{outline:0;color:var(--ink)}
 #name::placeholder{color:var(--dim);opacity:.6}
-.acts{margin:2px 0 0;display:flex;justify-content:center;gap:10px}
-#say{margin:0;color:var(--dim);font-size:14px;min-height:22px}
+.acts{margin:2px 0 0;display:flex;gap:10px}.acts .quiet{padding-inline:4px}
+#say{margin:0;padding:0 4px;color:var(--dim);font-size:14px;min-height:22px}
 </style>
-<form id="sign" autocomplete="off" aria-label="Your translation">
-  <button class="quiet" id="all" type="button" aria-pressed="false" hidden>compare line by line</button>
-  <div id="yours"></div>
+<div class="foot">
+<form id="sign" autocomplete="off" aria-label="Publish your translation">
   <input id="name" maxlength="40" placeholder="your name" aria-label="Your name">
   <p class="acts"><button class="quiet" id="post" type="button">publish</button><button class="quiet" id="copy" type="button">copy</button><button class="quiet" id="down" type="button" hidden>take down</button></p>
   <p id="say" role="status"></p>
 </form>
+<div class="about"><p class="by" id="by"></p><p class="intro" id="intro"></p></div>
+</div>
 
 <style>
-#translations{margin-top:clamp(40px,8vh,80px);padding-bottom:clamp(60px,12vh,120px)}
-#list{display:grid;gap:34px}
+#translations{margin-top:clamp(56px,12vh,130px);text-align:center;padding-bottom:clamp(60px,12vh,120px)}
+#peek{margin-bottom:22px;padding-inline:14px}#list{display:grid;gap:34px}.cm header a:hover{color:var(--green)}
 .cm header{display:flex;justify-content:center;align-items:center;gap:8px;color:var(--dim);font-size:14px}
 .vote{display:inline-flex;align-items:center}
 .vote button{width:30px;height:32px;border:0;background:none;color:var(--dim);display:grid;place-items:center;opacity:.6}
@@ -108,10 +119,28 @@ button{cursor:pointer}
 #readers{color:var(--dim);font-size:14px;margin:18px 0 0}
 </style>
 <section id="translations">
+  <button id="peek" type="button" aria-expanded="false" aria-controls="list" hidden></button>
   <div id="list"></div>
   <p id="readers" hidden></p>
 </section>
+</div>
 
+<style>
+#person{max-width:680px;margin-inline:auto;padding:clamp(20px,5vh,56px) 0 100px}
+#person h1,#person h2{font:400 34px/1.2 var(--serif);margin:0 0 6px;overflow-wrap:anywhere}
+#person h2{font-size:26px;margin:64px 0 6px}
+#person>p{margin:0 0 6px;color:var(--dim)}
+#person .go{color:var(--green);border:1px solid var(--rule);border-radius:4px;background:none;padding:10px 18px;margin:12px 0 4px;min-height:44px}
+#person .go:hover{border-color:var(--green)}
+.tr{padding:26px 0;border-bottom:1px solid var(--rule)}
+.tr h3{font:500 16px/1.4 var(--sans);margin:0}.tr h3 a:hover{color:var(--green)}
+.tr small{color:var(--dim);font-size:14px}
+.tr .vs{margin-top:8px}
+.folk{list-style:none;margin:10px 0 0;padding:0}
+.folk a{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.folk a:hover{color:var(--green)}.folk span:first-child{overflow-wrap:anywhere}.folk span+span{flex:none;color:var(--dim)}
+</style>
+<section id="person" hidden></section>
 </main>
 
 <style>
@@ -179,6 +208,7 @@ let saving;
 const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }, 200); };
 
 let poem, day = -1, words = [], open = new Set();
+const peeked = new Set();   // poems whose other translations have been asked for; forgotten when the page closes
 const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 
 /* ---- the poem and the lines you write ---- */
@@ -198,7 +228,7 @@ const toLine = (i, end) => { const t = lineBox(i); if (!t) return false; t.focus
 const typed = (t, i) => { draft()[i] = t.value; fit(t); save(); say(''); };
 
 const lineEl = line => el('p', { class: 'oe' + (poem.cjk ? ' cjk' : ''), lang: poem.lang }, el('span', { class: 'half' }, line.map((w, k) => [k ? poem.join ?? ' ' : '', wordEl(w)])));
-const boxEl = (_, i) => {
+const rowEl = (line, i) => {
   const t = el('textarea', { class: 'ta', id: 'line-' + (i + 1), rows: 1, maxlength: 400, enterkeyhint: 'next', 'aria-label': 'Your translation of line ' + (i + 1), placeholder: i ? null : 'my translation' });
   t.value = draft()[i] || '';
   t.addEventListener('input', () => typed(t, i));
@@ -221,7 +251,7 @@ const boxEl = (_, i) => {
   });
   const more = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', onclick: () => { open.has(i) ? open.delete(i) : open.add(i); drawAlts(); } }, el('span'), icon('M1 4l4 4 4-4', '0 0 10 12'));
   more.lastChild.setAttribute('fill', 'none'); more.lastChild.setAttribute('stroke', 'currentColor'); more.lastChild.setAttribute('stroke-width', '1.4');
-  return el('div', { class: 'row' }, t, more, el('ul', { class: 'alts', hidden: true }));
+  return el('div', { class: 'row' + (poem.cjk ? ' cjk' : '') }, lineEl(line), t, more, el('ul', { class: 'alts', hidden: true }));
 };
 
 const link = (a, d, on) => { a.href = '#day-' + (d + 1); on ? a.removeAttribute('aria-disabled') : a.setAttribute('aria-disabled', 'true'); a.tabIndex = on ? 0 : -1; };
@@ -231,18 +261,24 @@ const show = d => {
   link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t + AHEAD);
     $('date').textContent = long(d);
   $('intro').textContent = poem.intro; $('intro').hidden = !poem.intro;
-  $('lines').replaceChildren(...poem.lines.map(lineEl));
+  $('lines').replaceChildren(...poem.lines.map(rowEl));
   $('by').textContent = poem.by + ' · ' + poem.tongue + ' · ' + poem.where;
-  $('yours').replaceChildren(...poem.lines.map(boxEl));
   say('');
   fitAll(); drawOthers(); spread();
 };
-const route = () => { const m = location.hash.match(/^#day-(\d+)$/), t = today(), d = m && +m[1] >= 1 && +m[1] - 1 <= t + AHEAD ? +m[1] - 1 : t; if (d !== day) { const again = day >= 0; show(d); if (again) scrollTo(0, 0); } };
+const route = () => {
+  const h = location.hash, m = h.match(/^#day-(\d+)$/), who = h.match(/^#(?:me|by-(.+))$/), t = today(), was = !$('daily').hidden;
+  $('daily').hidden = !!who; $('person').hidden = $('home').hidden = !who;
+  if (who) { shut(); if (day < 0) show(t); drawPerson(); scrollTo(0, 0); return; }
+  const d = m && +m[1] >= 1 && +m[1] - 1 <= t + AHEAD ? +m[1] - 1 : t, again = day >= 0;
+  if (d !== day) show(d); else if (!was) { fitAll(); spread(); }
+  if (again) scrollTo(0, 0);
+};
 
 /* ---- everyone's versions ---- */
 let db = null, me = null, owner = false, mayWrite = null, phase = 'wait', docs = new Map(), votes = new Map();
 const text = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
-const clean = r => r && Array.isArray(r.lines) ? { who: text(r.name, 40).trim() || 'Anonymous', note: text(r.note, 200).trim(), at: Number(r.at) || 0, lines: poem.lines.map((_, i) => text(r.lines[i], 400)) } : null;
+const clean = (r, p = poem) => r && Array.isArray(r.lines) ? { who: text(r.name, 40).trim() || 'Anonymous', note: text(r.note, 200).trim(), at: Number(r.at) || 0, lines: p.lines.map((_, i) => text(r.lines[i], 400)) } : null;
 const voteKey = id => poem.key + '~' + id;
 const oneVote = (d, id) => Math.sign(Number(d?.v?.[voteKey(id)]) || 0);
 const score = id => [...votes.values()].reduce((n, d) => n + oneVote(d, id), 0);
@@ -258,7 +294,7 @@ const versions = () => {
 const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + 'm' : s < 129600 ? Math.round(s / 3600) + 'h' : s < 5184000 ? Math.round(s / 86400) + 'd' : s < 63072000 ? Math.round(s / 2592000) + 'mo' : Math.round(s / 31536000) + 'y'; };
 
 const drawAlts = () => {
-  const others = versions().filter(v => !v.mine).sort((a, b) => a.t - b.t);
+  const others = !peeked.has(poem.key) ? [] : versions().filter(v => !v.mine).sort((a, b) => a.t - b.t);
   $('all').hidden = !others.length;
   document.querySelectorAll('.row').forEach((row, i) => {
     const on = open.has(i) && others.length > 0, btn = row.querySelector('.more'), ul = row.querySelector('.alts');
@@ -274,7 +310,9 @@ const drawAlts = () => {
   $('all').setAttribute('aria-pressed', every); $('all').textContent = every ? 'hide other versions' : 'compare line by line';
 };
 const drawOthers = () => {
-  const all = versions(), mine = all.find(v => v.mine), on = true;
+  const every = versions(), mine = every.find(v => v.mine), on = true, seen = peeked.has(poem.key), others = every.length - (mine ? 1 : 0), all = every.filter(v => v.mine || seen);
+  $('peek').hidden = !others; $('peek').setAttribute('aria-expanded', seen);
+  $('peek').textContent = seen ? 'hide other translations' : 'show ' + (others === 1 ? 'one other translation' : others + ' other translations');
   for (const v of all) v.score = score(v.id);
   all.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.score - a.score || a.t - b.t);
   const n = all.length;
@@ -284,7 +322,7 @@ const drawOthers = () => {
     const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared() || v.mine;
     const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? (v.mine ? 'You can’t vote on your own' : 'Voting isn’t available to you here') : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my === dir ? 0 : dir) }, icon(d));
     return el('article', { class: 'cm', id: v.mine ? 'mine' : null },
-      el('header', {}, el('span', {}, (v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.who) + ', ' + v.when),
+      el('header', {}, el('span', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
         el('span', { class: 'vote' }, arrow(-1, 'M8.5 1v10L1.5 6z', 'Vote down'), el('output', {}, String(v.score).replace('-', '−')), arrow(1, 'M1.5 1v10l7-5z', 'Vote up'))),
       el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
       (v.src || v.note || (owner && v.reader && !v.mine)) && el('small', {}, v.src || v.note, owner && v.reader && !v.mine && el('button', { type: 'button', onclick: e => sure(e.target, () => remove(v.id)) }, 'remove')));
@@ -294,7 +332,7 @@ const drawOthers = () => {
   $('readers').hidden = !$('readers').textContent;
   $('post').textContent = mine ? 'update' : 'publish';
   $('down').hidden = !mine;
-  drawAlts();
+  drawAlts(); drawPerson();
 };
 
 /* ---- publishing and voting: each person writes one document of their own ---- */
@@ -349,6 +387,72 @@ const vote = (id, n) => {
     } catch (e) { if (e?.code === 'permission-denied') mayWrite = false; drawOthers(); }
   });
 };
+/* ---- accounts: everyone starts with an anonymous id; signing in with Google keeps that id, or moves its work to the account they already had ---- */
+let user = null, note = '';
+const signed = () => !!user && !user.isAnonymous;
+const setUser = u => { user = u; me = u ? u.uid : null; $('acct').textContent = signed() ? 'your translations' : 'sign in'; };
+const keep = () => { clearTimeout(saving); localStorage.setItem(KEY, JSON.stringify(store)); };
+const moveIn = async () => {            // work carried over from an anonymous id; stays in this browser until it has safely arrived
+  const m = store.move; if (!m || !me) return;
+  const doc = { ...m.doc, ...await mineNow(me) };
+  if (Object.keys(doc).length) await db.doc('translations/' + me).set(doc);
+  const s = await db.doc('votes/' + me).get(), v = { ...m.v, ...(s.exists ? s.data().v : {}) };
+  for (const k in v) if (k.endsWith('~' + me)) delete v[k];
+  if (Object.keys(v).length) await db.doc('votes/' + me).set({ v });
+  delete store.move; keep();
+};
+const signIn = async () => {
+  note = '';
+  try {
+    const g = new firebase.auth.GoogleAuthProvider(), auth = firebase.auth(); g.setCustomParameters({ prompt: 'select_account' });
+    try { setUser((await (user?.isAnonymous ? user.linkWithPopup(g) : auth.signInWithPopup(g))).user); }
+    catch (e) {
+      if (e?.code !== 'auth/credential-already-in-use' || !e.credential) throw e;
+      const doc = await mineNow(me), s = await db.doc('votes/' + me).get();
+      store.move = { doc: { ...store.move?.doc, ...doc }, v: { ...store.move?.v, ...(s.exists ? s.data().v : {}) } }; keep();
+      try {
+        await db.doc('translations/' + me).delete(); await db.doc('votes/' + me).delete();
+        setUser((await auth.signInWithCredential(e.credential)).user);
+      } finally { await moveIn(); }     // if signing in failed, this puts everything back where it was
+    }
+  } catch (e) {
+    note = /popup-closed|cancelled-popup|user-cancelled/.test(e?.code) ? '' : e?.code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'
+      : /operation-not-allowed|unauthorized-domain/.test(e?.code) ? 'Accounts aren’t switched on here yet.' : 'That didn’t go through. Try again in a minute.';
+  }
+  drawOthers();
+};
+const signOut = async () => { note = ''; try { await firebase.auth().signOut(); setUser(null); setUser((await firebase.auth().signInAnonymously()).user); } catch {} drawOthers(); };
+
+/* ---- a page for each translator, and your own ---- */
+const dayOf = i => { let d = i; while (d + N <= today()) d += N; return d; };
+const works = id => POEMS.map((p, i) => {
+  const mine = id === me || id === 'me', pub = clean(docs.get(mine ? me : id)?.[p.key], p), here = mine && !pub ? clean(store.kept[p.key], p) || (store.drafts[p.key]?.some(s => s.trim()) ? { lines: store.drafts[p.key], at: 0 } : null) : null;
+  return pub ? { p, i, ...pub, pub: true } : here ? { p, i, ...here } : null;
+}).filter(Boolean).sort((a, b) => b.at - a.at);
+const nameOf = id => works(id).find(w => w.pub && w.who !== 'Anonymous')?.who || 'Anonymous';
+const workEl = w => el('article', { class: 'tr' },
+  el('h3', {}, w.i <= today() + AHEAD ? el('a', { href: '#day-' + (dayOf(w.i) + 1) }, w.p.title) : w.p.title),
+  el('small', {}, w.p.by + ' · ' + w.p.tongue + ' · ' + (w.pub ? 'published, ' + ago(w.at) : 'not published, only in this browser')),
+  el('div', { class: 'vs' }, w.lines.filter(s => s.trim()).map(s => el('p', {}, s))));
+const drawPerson = () => {
+  const m = location.hash.match(/^#(?:me|by-(.+))$/); if (!m) return;
+  const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait';
+  const folk = own ? [...docs.keys()].filter(k => k !== me).map(k => ({ k, who: nameOf(k), n: works(k).length })).filter(f => f.n).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)) : [];
+  $('person').replaceChildren(...[
+    el('h1', {}, own ? 'Your translations' : wait ? '…' : nameOf(id)),
+    own && signed() && el('p', {}, 'Signed in as ' + (user.email || 'you') + '. Only you can see this address. ', el('button', { class: 'quiet', type: 'button', onclick: signOut }, 'sign out')),
+    own && !signed() && !wait && el('p', {}, 'Make an account to keep your translations and find them on any device.'),
+    own && !signed() && !wait && db && el('button', { class: 'go', type: 'button', onclick: signIn }, 'Continue with Google'),
+    own && note && el('p', { role: 'status' }, note),
+    !list.length && el('p', {}, wait ? 'Connecting…' : own ? 'Nothing here yet. What you write will show up here.' : 'Nothing published here.'),
+    list.map(workEl),
+    own && el('h2', {}, 'Other translators'),
+    own && !folk.length && el('p', {}, wait ? 'Connecting…' : db ? 'Nobody else has published yet.' : 'Other translators can’t be reached right now.'),
+    folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
+    !own && el('p', {}, el('a', { class: 'quiet', href: '#me' }, '‹ all translators')),
+  ].flat().filter(Boolean));
+};
+
 const load = src => new Promise((ok, no) => document.head.append(el('script', { src, onload: ok, onerror: no })));
 const connect = async () => {
   const slow = setTimeout(() => { if (phase === 'wait') { phase = 'slow'; drawOthers(); } }, 10000);
@@ -358,10 +462,14 @@ const connect = async () => {
     for (const part of ['app', 'auth', 'firestore']) await load('https://www.gstatic.com/firebasejs/13.5.1/firebase-' + part + '-compat.js');
     firebase.initializeApp(FIREBASE_CONFIG);
     const d = firebase.firestore();
-    try { me = (await firebase.auth().signInAnonymously()).user.uid; } catch {}   // no account needed: this browser gets an id of its own; without one, reading still works
     db = d;
+    try {                                 // someone who signed in before is still signed in; anyone else gets an anonymous id, and without one, reading still works
+      const auth = firebase.auth(), had = await new Promise(ok => { const off = auth.onAuthStateChanged(u => { off(); ok(u); }); });
+      setUser(had || (await auth.signInAnonymously()).user);
+      if (store.move) await moveIn();
+    } catch {}
     await new Promise(ok => {
-      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); } }, () => { done('off'); ok(); });
+      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); if (!store.name && signed() && docs.has(me)) { const w = works(me).find(w => w.pub && w.who !== 'Anonymous'); if (w) { $('name').value = store.name = w.who; save(); } } if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); } }, () => { done('off'); ok(); });
       d.collection('votes').onSnapshot(s => { votes = new Map(s.docs.map(x => [x.id, x.data()])); drawOthers(); }, () => {});
     });
   } catch { done('off'); }
@@ -402,7 +510,7 @@ L.addEventListener('pointerleave', leave);
 card.addEventListener('pointerenter', () => clearTimeout(tOut));
 card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') leave(); });
 document.addEventListener('pointerup', e => { if (cur && !e.target.closest?.('.w,#card')) shut(); });
-L.addEventListener('focusin', e => { if (e.target.matches('.w:focus-visible') && !touch) reveal(e.target, true); }); $('yours').addEventListener('focusin', shut);
+L.addEventListener('focusin', e => { if (e.target.matches('.w:focus-visible') && !touch) reveal(e.target, true); }); L.addEventListener('focusin', e => { if (e.target.matches('.ta')) shut(); });
 L.addEventListener('focusout', e => { if (e.target.matches('.w') && held && !touch && !card.contains(e.relatedTarget)) shut(); });
 addEventListener('keydown', e => {
   if (e.key === 'Escape') return shut();
@@ -446,6 +554,7 @@ const spread = () => {
 };
 const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); spread(); };
 $('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); }; cribOn();
+$('peek').onclick = () => { peeked.has(poem.key) ? peeked.delete(poem.key) : peeked.add(poem.key); open = new Set(); drawOthers(); };
 $('all').onclick = () => { open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
 $('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
 $('name').value = store.name;
@@ -462,10 +571,10 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(poem.title + ' (' + poem.by + ')\n\n' + lines.join('\n') + ($('name').value.trim() ? '\n\n' + $('name').value.trim() : '')); say('Copied.'); }
   catch { say('This view doesn’t allow copying. Select your lines and copy them by hand.'); }
 };
-let wide = 0; const ro = new ResizeObserver(() => { const w = $('yours').clientWidth; if (w !== wide) { wide = w; fitAll(); spread(); if (cur) place(); } }); ro.observe($('yours'));
+let wide = 0; const ro = new ResizeObserver(() => { const w = $('lines').clientWidth; if (w && w !== wide) { wide = w; fitAll(); spread(); if (cur) place(); } }); ro.observe($('lines'));
 document.fonts?.ready.then(() => { fitAll(); spread(); });
 addEventListener('hashchange', route);
-addEventListener('visibilitychange', () => { if (!document.hidden && !location.hash.startsWith('#day-') && day !== today()) route(); });   // a tab left open overnight moves on to the new day
+addEventListener('visibilitychange', () => { if (!document.hidden && !/^#(day-|me$|by-)/.test(location.hash) && day !== today()) route(); });   // a tab left open overnight moves on to the new day
 
 /* A new version of the page reloads it for everyone; hand the draft across. */
 const hot = window.claude?.hot;
