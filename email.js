@@ -9,7 +9,7 @@ const emailFor = (p, date, link) => {
   const long = date.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return {
     subject: p.by + ', from ' + p.tongue,
-    html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdfdfb"><tr><td align="center" style="padding:32px 2px 40px">
+    html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdfdfb"><tr><td align="center" style="padding:36px 22px 40px">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0 auto"><tr><td style="text-align:left">
 <div style="margin:0 0 44px;font:16px/1.5 ${sans};color:#77766f">${long}</div>
 <div lang="${lang}" style="margin:0 0 40px">
