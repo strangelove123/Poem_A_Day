@@ -219,7 +219,7 @@ button{cursor:pointer}
 </style>
 <dialog id="send" aria-label="Share your translation">
   <img id="pic" width="1080" height="1350" alt="">
-  <div class="ways"><button id="give" type="button" hidden>share</button><a id="keep" download="my-translation.png">save picture</a><button id="linkit" type="button">copy link</button><button id="nosend" type="button">close</button></div>
+  <div class="ways"><button id="give" type="button" hidden>share</button><button id="copypic" type="button" hidden>copy picture</button><a id="keep" download="my-translation.png">save picture</a><button id="linkit" type="button">copy link</button><button id="nosend" type="button">close</button></div>
   <p id="sent" role="status"></p>
 </dialog>
 
@@ -746,11 +746,13 @@ $('share').onclick = async () => {
     if (shot) URL.revokeObjectURL(shot.url);
     shot = { file, url: URL.createObjectURL(file), link: SITE + slug(day) };
     $('pic').src = $('keep').href = shot.url; $('pic').alt = poem.title + ', beside your translation: ' + v.lines.filter(Boolean).join(' / ');
-    $('give').hidden = !navigator.canShare?.({ files: [file] }); $('sent').textContent = '';
+    $('give').hidden = !navigator.canShare?.({ files: [file] }); $('copypic').hidden = !(window.ClipboardItem && navigator.clipboard?.write); $('sent').textContent = '';
     shut(); send.showModal();
   } catch { say('The picture couldn’t be made. Try again in a minute.'); }
 };
-$('give').onclick = async () => { try { await navigator.share({ files: [shot.file], text: shot.link }); } catch (e) { if (e?.name !== 'AbortError') $('sent').textContent = 'That didn’t go through. You can save the picture instead.'; } };
+/* Only the picture is sent: with a link beside it, some apps paste a second image. The address is on the picture. */
+$('give').onclick = async () => { try { await navigator.share({ files: [shot.file] }); } catch (e) { if (e?.name !== 'AbortError') $('sent').textContent = 'That didn’t go through. You can save the picture instead.'; } };
+$('copypic').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shot.file })]); $('sent').textContent = 'Picture copied.'; } catch { $('sent').textContent = 'Copying isn’t allowed here. You can save the picture instead.'; } };
 $('linkit').onclick = async () => { try { await navigator.clipboard.writeText(shot.link); $('sent').textContent = 'Link copied. It opens this poem.'; } catch { $('sent').textContent = shot.link; } };
 $('nosend').onclick = () => send.close();
 send.onclick = e => { if (e.target === send) send.close(); };
