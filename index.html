@@ -151,7 +151,7 @@ button{cursor:pointer}
 #card{position:absolute;z-index:5;width:300px;background:var(--bg);border:1px solid var(--rule);border-radius:4px;box-shadow:0 8px 30px rgb(0 0 0/.12);padding:12px 16px;font-size:15px;line-height:1.4;text-align:left}
 .ch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .ch strong{font:400 26px/1.2 var(--serif);color:var(--green)}
-.ch span{color:var(--dim);font-style:italic}
+.sound{margin:2px 0 8px;color:var(--dim)}.sound b{margin-left:4px;font-weight:500;font-size:18px;color:var(--ink)}
 .mean{font:20px/1.35 var(--serif);margin:4px 0 8px}
 #card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0}
 #card dt{color:var(--dim)}#card dd{margin:0}
@@ -168,7 +168,8 @@ button{cursor:pointer}
 }
 </style>
 <div id="card" role="dialog" aria-label="Meaning of the word" hidden>
-  <div class="ch"><strong id="c-word"></strong><span id="c-sound"></span></div>
+  <div class="ch"><strong id="c-word"></strong></div>
+  <p class="sound"><span>Pronounced</span> <b id="c-sound"></b></p>
   <p class="mean" id="c-mean"></p>
   <dl><dt>In this line</dt><dd id="c-line"></dd><dt>Grammar</dt><dd id="c-here"></dd><dt>Dictionary form</dt><dd id="c-from"></dd></dl>
   <p class="cn" id="c-note"></p>
@@ -516,7 +517,7 @@ const reveal = (n, hold = false) => {
   clearTimeout(tIn); clearTimeout(tOut);
   if (cur !== n) { cur?.classList.remove('on'); n.classList.add('on'); }
   cur = n; held = hold; const w = n.data;
-  $('c-word').textContent = n.form; $('c-word').lang = poem.lang; $('c-sound').textContent = w.r || ''; $('c-mean').textContent = w.full; $('c-line').textContent = w.g; $('c-line').hidden = $('c-line').previousSibling.hidden = w.same; $('c-here').textContent = w.here;
+  $('c-word').textContent = n.form; $('c-word').lang = poem.lang; $('c-sound').textContent = w.r || ''; $('c-sound').parentNode.hidden = !w.r; $('c-mean').textContent = w.full; $('c-line').textContent = w.g; $('c-line').hidden = $('c-line').previousSibling.hidden = w.same; $('c-here').textContent = w.here;
   $('c-from').textContent = w.from; $('c-from').lang = poem.lang;
   $('c-note').textContent = w.note || ''; $('c-note').hidden = !w.note;
   $('c-link').href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(w.from);
