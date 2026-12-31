@@ -4,8 +4,16 @@ service cloud.firestore {
     // Everyone can read. Each visitor can write only the one document that carries their own id.
     function mine(id) { return request.auth != null && request.auth.uid == id; }
 
+    // The owner of the site can also take other people's translations down, but can never add to them or change them.
+    function owner() { return request.auth != null && request.auth.uid == 'krZA2hnh3uQehksDxJpt285IAtg1'; }
+    function onlyRemoves() {
+      let d = request.resource.data.diff(resource.data);
+      return d.addedKeys().size() == 0 && d.changedKeys().size() == 0;
+    }
+
     match /translations/{id} {
       allow read: if true;
+      allow update: if owner() && onlyRemoves();
       allow create, update: if mine(id) && request.resource.data.size() <= 400;
       allow delete: if mine(id);
     }

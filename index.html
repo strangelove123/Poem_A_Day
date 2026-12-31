@@ -112,6 +112,7 @@ button{cursor:pointer}
 .peek{display:flex;justify-content:space-between;align-items:baseline;gap:16px;width:100%;min-height:48px;padding:9px 0;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;font:22px/30px var(--serif)}
 .peek span{flex:none;font:16px/1.5 var(--sans);color:var(--green)}.peek:hover:not(:disabled){color:var(--green)}.peek:disabled{cursor:default}
 .list{display:grid;gap:38px}.list:not(:empty){margin-top:26px}
+.strike{margin:4px 0 0 -10px;font-size:14px}.strike[data-sure]{color:#b3402e}
 .sort{display:flex;align-items:center;gap:4px;margin:12px 0 -8px -10px;color:var(--dim);font-size:15px}.sort button{min-height:40px;padding:6px 10px}
 .rest{margin-top:26px;min-height:44px;padding-inline:0!important;color:var(--green)!important;font-size:16px!important}
 #ask{margin:0;color:var(--dim);font-size:16px}
@@ -361,6 +362,7 @@ const route = () => {
 };
 
 /* ---- everyone's versions ---- */
+const OWNER = 'krZA2hnh3uQehksDxJpt285IAtg1';   // the one account that can take down other people's translations; firestore.rules enforces it
 let db = null, me = null, owner = false, mayWrite = null, phase = 'wait', docs = new Map(), votes = new Map();
 const text = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const clean = (r, p = poem) => r && Array.isArray(r.lines) ? { who: text(r.name, 40).trim() || 'Anonymous', note: text(r.note, 200).trim(), at: Number(r.at) || 0, lines: p.lines.map((_, i) => text(r.lines[i], 400)) } : null;
@@ -412,7 +414,8 @@ const cardOf = v => {
     el('div', { class: 'vote' }, v.mine ? [total, el('small', {}, Math.abs(v.score) === 1 ? 'vote' : 'votes')] : [arrow(1, 'M11 1l10 14H1z', 'Vote up'), total, arrow(-1, 'M11 15L1 1h20z', 'Vote down')]),
     el('div', {}, el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
       el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
-      (v.src || v.note || (owner && v.reader && !v.mine)) && el('small', {}, v.src || v.note, owner && v.reader && !v.mine && el('button', { type: 'button', onclick: e => sure(e.target, () => remove(v.id)) }, 'remove'))));
+      (v.src || v.note) && el('small', {}, v.src || v.note),
+      owner && v.reader && !v.mine && el('button', { class: 'quiet strike', type: 'button', onclick: e => sure(e.target, () => strike(v.id, e.target)) }, 'remove')));
 };
 const drawOthers = () => {
   const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
@@ -465,6 +468,13 @@ const publish = async () => {
   }
   $('post').disabled = false;
 };
+const strike = async (id, btn) => {     // the owner takes down someone else's translation of this poem; nothing else of theirs is touched
+  const key = poem.key;
+  try {
+    await db.doc('translations/' + id).update({ [key]: firebase.firestore.FieldValue.delete() });
+    const doc = { ...docs.get(id) }; delete doc[key]; docs.set(id, doc); drawOthers();
+  } catch { btn.replaceWith('That didn’t go through. Try again in a minute.'); }
+};
 const remove = async id => {
   try {
     const doc = await mineNow(id); delete doc[poem.key];
@@ -488,7 +498,7 @@ const vote = (id, n) => {                // each press moves the score by one: w
 /* ---- accounts: everyone starts with an anonymous id; signing in with Google keeps that id, or moves its work to the account they already had ---- */
 let user = null, note = '';
 const signed = () => !!user && !user.isAnonymous;
-const setUser = u => { user = u; me = u ? u.uid : null; $('acct').textContent = signed() ? 'your translations' : 'sign in'; };
+const setUser = u => { user = u; me = u ? u.uid : null; owner = !!u && !u.isAnonymous && me === OWNER; $('acct').textContent = signed() ? 'your translations' : 'sign in'; };
 const keep = () => { clearTimeout(saving); localStorage.setItem(KEY, JSON.stringify(store)); };
 const moveIn = async () => {            // work carried over from an anonymous id; stays in this browser until it has safely arrived
   const m = store.move; if (!m || !me) return;
