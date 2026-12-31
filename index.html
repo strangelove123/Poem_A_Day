@@ -131,10 +131,9 @@ button{cursor:pointer}
 <section id="translations">
   <p id="ask" hidden>Vote for the translations you like best.</p>
   <div class="group" id="books"><button class="peek" id="peek-books" type="button" aria-expanded="false" aria-controls="list-books">Published translations<span></span></button>
-    <div class="sort" id="sort-books" role="group" aria-label="Order of published translations" hidden><button class="quiet" data-by="top" type="button">most votes</button><button class="quiet" data-by="new" type="button">newest</button></div>
     <div class="list" id="list-books"></div></div>
   <div class="group" id="folks"><button class="peek" id="peek-folks" type="button" aria-expanded="false" aria-controls="list-folks">Readers’ translations<span></span></button>
-    <div class="sort" id="sort-folks" role="group" aria-label="Order of readers’ translations" hidden><button class="quiet" data-by="top" type="button">most votes</button><button class="quiet" data-by="new" type="button">newest</button></div>
+    <div class="sort" id="sort" role="group" aria-label="Order of readers’ translations" hidden><button class="quiet" data-by="top" type="button">most votes</button><button class="quiet" data-by="new" type="button">newest</button></div>
     <div class="list" id="list-folks"></div>
     <button class="quiet rest" id="rest" type="button" hidden></button></div>
   <p id="readers" hidden></p>
@@ -273,8 +272,7 @@ const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { loc
 let poem, day = -1, words = [], open = new Set();
 const peeked = new Set();   // which groups of translations have been asked for, poem by poem; forgotten when the page closes
 const FEW = 5;              // how many readers' translations show before "show all"
-const sortBy = { books: 'top', folks: 'top' };
-let every = new Set(), order = {};   // order: each list as it stood when it was opened, so nothing jumps while people vote
+let sortBy = 'top', every = new Set(), order = {};   // order: each list as it stood when it was opened, so nothing jumps while people vote
 const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 
 /* ---- the poem and the lines you write ---- */
@@ -370,8 +368,8 @@ const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? 'just now'
 const seen = g => peeked.has(poem.key + '~' + g);
 const groups = () => {
   const vs = versions(); for (const v of vs) v.score = score(v.id);
-  const sorted = (g, list, tie) => {      // most votes first, or newest first
-    const rank = (a, b) => sortBy[g] === 'new' ? b.t - a.t : b.score - a.score || tie * (b.t - a.t);
+  const sorted = (g, list, tie) => {      // most votes first; readers' can also go newest first
+    const rank = (a, b) => g === 'folks' && sortBy === 'new' ? b.t - a.t : b.score - a.score || tie * (b.t - a.t);
     if (!order[g] && seen(g)) order[g] = new Map([...list].sort(rank).map((v, i) => [v.id, i]));
     const o = order[g]; return list.sort((a, b) => o ? (o.get(a.id) ?? 1e9) - (o.get(b.id) ?? 1e9) || a.t - b.t : rank(a, b));
   };
@@ -411,7 +409,7 @@ const drawOthers = () => {
   $('books').hidden = !books.length; $('folks').hidden = !n;
   $('list-books').replaceChildren(...a ? books.map(cardOf) : []);
   $('list-folks').replaceChildren(...b ? few.map(cardOf) : []);
-  for (const [g, on] of [['books', a && books.length > 1], ['folks', b && n > 1]]) { $('sort-' + g).hidden = !on; for (const x of $('sort-' + g).children) x.setAttribute('aria-pressed', x.dataset.by === sortBy[g]); }
+  $('sort').hidden = !(b && n > 1); for (const x of $('sort').children) x.setAttribute('aria-pressed', x.dataset.by === sortBy);
   $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + n;
   $('ask').hidden = !(a || b && folks.some(v => !v.mine)) || !shared();
   if (/^(up|down)-/.test(at)) $(at)?.focus({ preventScroll: true });
@@ -660,7 +658,7 @@ const spread = () => {
 const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); spread(); };
 $('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); }; cribOn();
 for (const g of ['books', 'folks']) $('peek-' + g).onclick = () => { const k = poem.key + '~' + g; peeked.has(k) ? peeked.delete(k) : peeked.add(k); delete order[g]; if (g === 'folks') every.delete(poem.key); open = new Set(); drawOthers(); };
-for (const g of ['books', 'folks']) for (const x of $('sort-' + g).children) x.onclick = () => { sortBy[g] = x.dataset.by; delete order[g]; drawOthers(); };
+for (const x of $('sort').children) x.onclick = () => { sortBy = x.dataset.by; delete order.folks; drawOthers(); };
 $('rest').onclick = () => { const more = !every.has(poem.key); more ? every.add(poem.key) : every.delete(poem.key); drawOthers(); if (!more) $('peek-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
 $('all').onclick = () => { open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
 $('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
