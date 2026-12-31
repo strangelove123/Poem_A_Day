@@ -1,2 +1,2 @@
-/* Where the mail helper lives. Empty until it's set up; while it's empty, the site shows nothing about email. */
-const MAIL = '';
+/* Where the mail helper lives. If this is empty, the site shows nothing about email. */
+const MAIL = 'https://poem-mail.poetrytranslation.workers.dev/';
