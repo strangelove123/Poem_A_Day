@@ -1,0 +1,36 @@
+# Each morning, puts that day's poem in feed.xml, which Buttondown emails at 7. The second run is a spare in case the first is late or missed.
+name: Daily poem feed
+on:
+  schedule:
+    - cron: '17 8 * * *'
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: daily-feed
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node make-feed.js
+      - name: Save it if it changed
+        run: |
+          git add feed.xml
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Poem for the day'
+          git pull --rebase
+          git push
+      - name: Put it on the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          live() { curl -sf -m 10 "https://poetrytranslationproject.com/feed.xml?x=$RANDOM" | cmp -s - feed.xml; }
+          live && exit 0
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for i in $(seq 1 50); do sleep 10; live && exit 0; done
+          echo 'The feed did not reach the site'; exit 1
