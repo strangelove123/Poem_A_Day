@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Poem of the day</title>
+<link rel="icon" href="favicon.png" sizes="180x180" type="image/png">
+<link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Alegreya+Sans&display=swap">
+<style>
+:root{color-scheme:light dark}
+body{margin:0;min-height:100dvh;display:grid;place-content:center;justify-items:center;padding:24px;box-sizing:border-box;text-align:center;background:light-dark(#fdfdfb,#151614);color:light-dark(#1d1c1a,#e8e6df);font:17px/1.5 "Alegreya Sans","Gill Sans",Calibri,sans-serif}
+h1{margin:0;font:400 32px/1.25 "EB Garamond",Palatino,Georgia,serif}
+p{margin:8px 0 0;color:light-dark(#77766f,#9c9a91);text-wrap:balance}
+a{display:inline-block;margin-top:18px;padding:10px;color:light-dark(#1d6a52,#7ccaa8);text-decoration:none}
+</style>
+</head>
+<body>
+<h1 id="head">Check your inbox</h1>
+<p id="note">We sent you a link. Press it and you’re signed up.</p>
+<a href="./">today’s poem</a>
+<script>
+/* Buttondown sends people here after they sign up, and to subscribed.html?confirmed after they press the link in the email. */
+if (/[?&]confirmed/.test(location.search)) {
+  document.getElementById('head').textContent = 'You’re signed up';
+  document.getElementById('note').textContent = 'A new poem will be in your inbox each morning.';
+} else if (parent !== window) parent.postMessage('subscribed', '*');   // inside the box on the main page: let it do the talking
+</script>
+</body>
+</html>
