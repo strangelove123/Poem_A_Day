@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poem of the day</title>
+<meta name="claude:search" content="A quiet page that shows one short poem to translate each day, five lines at most, from Greek, Latin, Chinese, Japanese, Russian, German, French, Spanish and other languages. The poem sits alone in the middle of the page, and hovering over or tapping a word shows its meaning and grammar. You write your own version line by line underneath, publish it, and can open earlier translators' versions. Arrows beside the date step back and forward through the days. A minimal, calm poem-a-day translation exercise.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Alegreya+Sans:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+/* One centred column and a lot of white. The poem is the only large thing; everything else is small and grey until you reach for it. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fdfdfb,#151614);--ink:light-dark(#1d1c1a,#e8e6df);--dim:light-dark(#77766f,#9c9a91);
+--rule:light-dark(#e6e5df,#34352f);--tint:light-dark(#e4efe9,#24402f);--green:light-dark(#1d6a52,#7ccaa8);
+--serif:"EB Garamond","Palatino Linotype",Palatino,"Book Antiqua","Songti SC","Noto Serif CJK SC","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+--sans:"Alegreya Sans","Gill Sans",Calibri,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin-inline:auto;padding:0 20px;text-align:center}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:1px solid var(--green);outline-offset:3px;border-radius:2px}
+.quiet{background:none;border:0;padding:8px 6px;color:var(--dim);font-size:15px}
+.quiet:hover,.quiet[aria-pressed=true],.quiet[aria-expanded=true]{color:var(--green)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.when{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:clamp(28px,7vh,72px);color:var(--dim);font-size:15px}
+.when a{padding:8px 12px;font-size:18px;line-height:1}
+.when a:hover{color:var(--green)}
+.when a[aria-disabled]{opacity:.25;pointer-events:none}
+#poem{padding:clamp(40px,11vh,110px) 0 clamp(36px,9vh,90px)}
+.oe{margin:0;padding:5px 0;font-family:var(--serif);font-size:clamp(23px,5.4vw,31px);line-height:1.45;text-wrap:balance}
+.oe.cjk{font-size:clamp(30px,7vw,38px);line-height:1.6;letter-spacing:.14em;margin-right:-.14em}
+.w{cursor:help;border-radius:3px;padding:2px 1px;margin:-2px -1px;-webkit-tap-highlight-color:transparent}
+.w.n .f{text-decoration:underline dotted color-mix(in srgb,var(--dim) 55%,transparent) 1px;text-underline-offset:7px;text-decoration-skip-ink:none}
+.w.on{background:var(--tint);color:var(--green)}
+@media(hover:hover){.w:hover{background:var(--tint);color:var(--green)}}
+.g,.r{display:none;font:14px/17px var(--sans);color:var(--dim);letter-spacing:0}
+.r{font-style:italic}
+.crib .oe{padding:9px 0}
+.crib .half{display:flex;flex-wrap:wrap;justify-content:center;gap:4px .6em}
+.crib .u{display:inline-flex;align-items:baseline}
+.crib .w{display:inline-flex;flex-direction:column;align-items:center}
+.crib .g,.crib .r{display:block}.crib .p{display:none}.crib .f::after{content:attr(data-p);display:inline-block}
+.by{margin:clamp(30px,6vh,54px) 0 0;color:var(--dim);font-size:15px;text-wrap:balance}
+.intro{margin:4px auto 0;max-width:46ch;color:var(--dim);font-size:15px;text-wrap:pretty}
+</style>
+<nav class="when" aria-label="Days">
+  <a id="prev" href="#today" aria-label="The day before">‹</a>
+  <a id="now" href="#today"><span id="date"></span></a>
+  <a id="next" href="#today" aria-label="The day after">›</a>
+</nav>
+<section id="poem" aria-label="The poem">
+  <div id="lines"></div>
+  <p class="by" id="by"></p>
+  <p class="intro" id="intro"></p>
+  <button class="quiet" id="crib" type="button" aria-pressed="false">word for word</button>
+</section>
+
+<style>
+#sign{margin:0 auto;max-width:560px}
+.ta{display:block;width:100%;min-height:42px;margin:0;padding:6px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;text-align:center;font:21px/30px var(--serif);resize:none;overflow:hidden}
+.ta::placeholder{color:var(--dim);opacity:.7;font-style:italic}
+.ta:focus{outline:0;border-bottom-color:var(--green)}
+.row{position:relative}
+.more{position:absolute;left:100%;top:5px;height:32px;margin-left:6px;padding:0 6px;border:0;background:none;color:var(--dim);display:flex;align-items:center;gap:4px;font-size:14px}
+.more:hover,.more[aria-expanded=true]{color:var(--green)}
+.more svg{width:9px;height:10px;transition:transform .15s}.more[aria-expanded=true] svg{transform:rotate(180deg)}
+.alts{list-style:none;margin:6px 0 14px;padding:0;font:19px/27px var(--serif);color:var(--dim)}
+.alts li{padding:2px 0;text-wrap:balance}
+.alts cite{font:13px/1.4 var(--sans);font-style:normal;margin-left:.5em;opacity:.85}
+@media(max-width:700px){.ta{padding-inline:34px}.more{left:auto;right:-6px;margin:0}}
+#name{display:block;width:100%;margin:22px 0 0;padding:6px;border:0;background:none;text-align:center;color:var(--dim);font-size:15px}
+#name:focus{outline:0;color:var(--ink)}
+#name::placeholder{color:var(--dim);opacity:.6}
+.acts{margin:2px 0 0;display:flex;justify-content:center;gap:10px}
+#say{margin:0;color:var(--dim);font-size:14px;min-height:22px}
+</style>
+<form id="sign" autocomplete="off" aria-label="Your translation">
+  <button class="quiet" id="all" type="button" aria-pressed="false" hidden>compare line by line</button>
+  <div id="yours"></div>
+  <input id="name" maxlength="40" placeholder="your name" aria-label="Your name">
+  <p class="acts"><button class="quiet" id="post" type="button">publish</button><button class="quiet" id="copy" type="button">copy</button><button class="quiet" id="down" type="button" hidden>take down</button></p>
+  <p id="say" role="status"></p>
+</form>
+
+<style>
+#translations{margin-top:clamp(40px,8vh,80px);padding-bottom:clamp(60px,12vh,120px)}
+#list{display:grid;gap:34px}
+.cm header{display:flex;justify-content:center;align-items:center;gap:8px;color:var(--dim);font-size:14px}
+.vote{display:inline-flex;align-items:center}
+.vote button{width:30px;height:32px;border:0;background:none;color:var(--dim);display:grid;place-items:center;opacity:.6}
+.vote button:hover,.vote button[aria-pressed=true]{color:var(--green);opacity:1}
+.vote button:disabled{opacity:.25;cursor:default;color:var(--dim)}
+.vote svg{width:8px;height:11px}
+.vote output{min-width:1.2em;font-variant-numeric:tabular-nums}
+.vs{font:20px/30px var(--serif);margin-top:2px}
+.vs p{margin:0;overflow-wrap:anywhere;text-wrap:balance}
+.cm small{display:block;margin-top:6px;color:var(--dim);font-size:14px}
+.cm small button{border:0;background:none;padding:4px;color:var(--green);font-size:14px}
+#readers{color:var(--dim);font-size:14px;margin:18px 0 0}
+</style>
+<section id="translations">
+  <div id="list"></div>
+  <p id="readers" hidden></p>
+</section>
+
+</main>
+
+<style>
+#card{position:absolute;z-index:5;width:300px;background:var(--bg);border:1px solid var(--rule);border-radius:4px;box-shadow:0 8px 30px rgb(0 0 0/.12);padding:12px 16px;font-size:15px;line-height:1.4;text-align:left}
+.ch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ch strong{font:400 26px/1.2 var(--serif);color:var(--green)}
+.ch span{color:var(--dim);font-style:italic}
+.mean{font:20px/1.35 var(--serif);margin:4px 0 8px}
+#card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0}
+#card dt{color:var(--dim)}#card dd{margin:0}
+#c-from{font:18px/1.25 var(--serif)}
+.cn{margin:9px 0 0;padding-top:9px;border-top:1px solid var(--rule)}
+.cf{display:flex;align-items:center;justify-content:space-between;margin-top:8px;min-height:30px}
+.cf a{color:var(--green)}
+.step{display:none}
+@media(max-width:640px) and (pointer:coarse){
+  #card{position:fixed;inset:auto 0 0 0;width:auto;border-width:1px 0 0;border-radius:14px 14px 0 0;padding:14px 18px 8px;box-shadow:0 -8px 30px rgb(0 0 0/.18);max-height:62vh;overflow-y:auto}
+  .step{display:flex;gap:2px;margin-right:-10px}
+  .step button{width:44px;height:44px;border:0;background:none;color:var(--ink);display:grid;place-items:center}
+  .step svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+}
+</style>
+<div id="card" role="dialog" aria-label="Meaning of the word" hidden>
+  <div class="ch"><strong id="c-word"></strong><span id="c-sound"></span></div>
+  <p class="mean" id="c-mean"></p>
+  <dl><dt>Here</dt><dd id="c-here"></dd><dt>Dictionary form</dt><dd id="c-from"></dd></dl>
+  <p class="cn" id="c-note"></p>
+  <div class="cf"><a id="c-link" target="_blank" rel="noopener">Wiktionary</a><span class="step"><button type="button" id="c-prev" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" id="c-next" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button><button type="button" id="c-shut" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></span></div>
+</div>
+
+<script src="poems.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...kids.flat(3).filter(k => k != null && k !== false));
+  return n;
+};
+const icon = (d, box = '0 0 10 12') => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
+  s.setAttribute('viewBox', box); s.setAttribute('fill', 'currentColor'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s;
+};
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), sheet = matchMedia('(max-width: 640px) and (pointer: coarse)');
+const glide = () => calm.matches ? 'auto' : 'smooth';
+
+/* ---- which poem belongs to which day: the deck starts on START and goes round ---- */
+const START = [2026, 11, 30], N = POEMS.length, AHEAD = 10;   // AHEAD: how many coming days can be looked at early
+const dateOf = d => new Date(START[0], START[1], START[2] + d);
+const today = () => { const n = new Date(); return Math.max(0, Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - dateOf(0)) / 864e5)); };
+const long = d => dateOf(d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+/* What this browser remembers: drafts, name, view settings, and versions kept here because they could not be shared. */
+const KEY = 'fivelines.v1';
+const store = { drafts: {}, notes: {}, name: '', kept: {}, crib: false };
+try { Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+let saving;
+const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }, 200); };
+
+let poem, day = -1, words = [], open = new Set();
+const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
+
+/* ---- the poem and the lines you write ---- */
+const wordEl = ([w, g, from, here, r, note], first) => {
+  const [, form, stop] = w.match(/^(.*?)((?:\s?[.,;:?!…·»”—])*)$/u), f = el('span', { class: 'f', 'data-p': stop || null });
+  f.append(form);
+  const n = el('span', { class: 'w' + (note ? ' n' : ''), role: 'button', tabindex: words.length ? -1 : 0 }, f, r && el('span', { class: 'r', lang: 'en' }, r), el('span', { class: 'g', lang: 'en' }, g));
+  n.data = { g, from: from || form, here, r, note }; n.form = form; n.onclick = () => touch && cur === n ? shut() : reveal(n, touch); words.push(n);
+  return el('span', { class: 'u' }, n, stop && el('span', { class: 'p' }, stop));
+};
+const fit = t => { t.style.height = '0'; t.style.height = Math.max(42, t.scrollHeight + 1) + 'px'; };
+const fitAll = () => document.querySelectorAll('.ta').forEach(fit);
+const lineBox = i => $('line-' + (i + 1));
+const toLine = (i, end) => { const t = lineBox(i); if (!t) return false; t.focus(); const c = end ? t.value.length : 0; t.setSelectionRange(c, c); return true; };
+const typed = (t, i) => { draft()[i] = t.value; fit(t); save(); say(''); };
+
+const lineEl = line => el('p', { class: 'oe' + (poem.cjk ? ' cjk' : ''), lang: poem.lang }, el('span', { class: 'half' }, line.map((w, k) => [k ? poem.join ?? ' ' : '', wordEl(w)])));
+const boxEl = (_, i) => {
+  const t = el('textarea', { class: 'ta', id: 'line-' + (i + 1), rows: 1, maxlength: 400, enterkeyhint: 'next', 'aria-label': 'Your translation of line ' + (i + 1), placeholder: i ? null : 'my translation' });
+  t.value = draft()[i] || '';
+  t.addEventListener('input', () => typed(t, i));
+  t.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    const a = t.selectionStart, one = a === t.selectionEnd, len = t.value.length;
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); toLine(i + 1, true) || $('name').focus(); }
+    else if (e.key === 'ArrowDown' && one && a === len && toLine(i + 1)) e.preventDefault();
+    else if (e.key === 'ArrowUp' && one && a === 0 && toLine(i - 1, true)) e.preventDefault();
+    else if (e.key === 'Backspace' && !len && toLine(i - 1, true)) e.preventDefault();
+  });
+  t.addEventListener('paste', e => {                       // a pasted poem spreads itself over the lines
+    const parts = (e.clipboardData?.getData('text') || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (parts.length < 2) return;
+    e.preventDefault();
+    const room = poem.lines.length - i, put = parts.slice(0, room);
+    if (parts.length > room) put[room - 1] = parts.slice(room - 1).join(' ');
+    put.forEach((s, k) => { const b = lineBox(i + k); b.value = s.slice(0, 400); typed(b, i + k); });
+    toLine(i + put.length - 1, true);
+  });
+  const more = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', onclick: () => { open.has(i) ? open.delete(i) : open.add(i); drawAlts(); } }, el('span'), icon('M1 4l4 4 4-4', '0 0 10 12'));
+  more.lastChild.setAttribute('fill', 'none'); more.lastChild.setAttribute('stroke', 'currentColor'); more.lastChild.setAttribute('stroke-width', '1.4');
+  return el('div', { class: 'row' }, t, more, el('ul', { class: 'alts', hidden: true }));
+};
+
+const link = (a, d, on) => { a.href = '#day-' + (d + 1); on ? a.removeAttribute('aria-disabled') : a.setAttribute('aria-disabled', 'true'); a.tabIndex = on ? 0 : -1; };
+const show = d => {
+  const t = today();
+  day = d; poem = POEMS[d % N]; words = []; open = new Set(); shut();
+  link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t + AHEAD);
+    $('date').textContent = long(d);
+  $('intro').textContent = poem.intro; $('intro').hidden = !poem.intro;
+  $('lines').replaceChildren(...poem.lines.map(lineEl));
+  $('by').textContent = poem.by + ' · ' + poem.tongue + ' · ' + poem.where;
+  $('yours').replaceChildren(...poem.lines.map(boxEl));
+  say('');
+  fitAll(); drawOthers();
+};
+const route = () => { const m = location.hash.match(/^#day-(\d+)$/), t = today(), d = m && +m[1] >= 1 && +m[1] - 1 <= t + AHEAD ? +m[1] - 1 : t; if (d !== day) { const again = day >= 0; show(d); if (again) scrollTo(0, 0); } };
+
+/* ---- everyone's versions ---- */
+let db = null, me = null, owner = false, mayWrite = null, phase = 'wait', docs = new Map(), votes = new Map();
+const text = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+const clean = r => r && Array.isArray(r.lines) ? { who: text(r.name, 40).trim() || 'Anonymous', note: text(r.note, 200).trim(), at: Number(r.at) || 0, lines: poem.lines.map((_, i) => text(r.lines[i], 400)) } : null;
+const voteKey = id => poem.key + '~' + id;
+const oneVote = (d, id) => Math.sign(Number(d?.v?.[voteKey(id)]) || 0);
+const score = id => [...votes.values()].reduce((n, d) => n + oneVote(d, id), 0);
+const shared = () => db && me && mayWrite !== false;
+
+const versions = () => {
+  const out = poem.versions.map(v => ({ ...v, when: v.when || String(v.year), t: Date.UTC(v.year, 0) }));
+  for (const [id, d] of docs) { const r = clean(d?.[poem.key]); if (r) out.push({ ...r, id, short: r.who, reader: true, mine: id === me, when: ago(r.at), t: r.at }); }
+  const k = clean(store.kept[poem.key]);
+  if (k && !out.some(v => v.mine)) out.push({ ...k, id: 'here', short: k.who, reader: true, mine: true, here: true, when: ago(k.at), t: k.at });
+  return out;
+};
+const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + 'm' : s < 129600 ? Math.round(s / 3600) + 'h' : s < 5184000 ? Math.round(s / 86400) + 'd' : s < 63072000 ? Math.round(s / 2592000) + 'mo' : Math.round(s / 31536000) + 'y'; };
+
+const drawAlts = () => {
+  const others = versions().filter(v => !v.mine).sort((a, b) => a.t - b.t);
+  $('all').hidden = !others.length;
+  document.querySelectorAll('.row').forEach((row, i) => {
+    const on = open.has(i) && others.length > 0, btn = row.querySelector('.more'), ul = row.querySelector('.alts');
+    btn.hidden = !others.length;
+    btn.firstChild.textContent = others.length;
+    btn.setAttribute('aria-expanded', on);
+    btn.setAttribute('aria-label', (on ? 'Hide' : 'Show') + ' other versions of line ' + (i + 1));
+    btn.title = btn.getAttribute('aria-label');
+    ul.hidden = !on;
+    ul.replaceChildren(...on ? others.map(v => el('li', {}, v.lines[i].trim() ? v.lines[i] : el('i', {}, 'leaves this line out'), el('cite', {}, v.short + ', ' + v.when))) : []);
+  });
+  const every = others.length > 0 && open.size === poem.lines.length;
+  $('all').setAttribute('aria-pressed', every); $('all').textContent = every ? 'hide other versions' : 'compare line by line';
+};
+const drawOthers = () => {
+  const all = versions(), mine = all.find(v => v.mine), on = true;
+  for (const v of all) v.score = score(v.id);
+  all.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.score - a.score || a.t - b.t);
+  const n = all.length;
+  const at = document.activeElement?.id;
+  $('list').hidden = !on || !n;
+  $('list').replaceChildren(...on ? all.map(v => {
+    const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared() || v.mine;
+    const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? (v.mine ? 'You can’t vote on your own' : 'Voting isn’t available to you here') : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my === dir ? 0 : dir) }, icon(d));
+    return el('article', { class: 'cm', id: v.mine ? 'mine' : null },
+      el('header', {}, el('span', {}, (v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.who) + ', ' + v.when),
+        el('span', { class: 'vote' }, arrow(-1, 'M8.5 1v10L1.5 6z', 'Vote down'), el('output', {}, String(v.score).replace('-', '−')), arrow(1, 'M1.5 1v10l7-5z', 'Vote up'))),
+      el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
+      (v.src || v.note || (owner && v.reader && !v.mine)) && el('small', {}, v.src || v.note, owner && v.reader && !v.mine && el('button', { type: 'button', onclick: e => sure(e.target, () => remove(v.id)) }, 'remove')));
+  }) : []);
+  if (/^(up|down)-/.test(at)) $(at)?.focus({ preventScroll: true });
+  $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
+  $('readers').hidden = !$('readers').textContent;
+  $('post').textContent = mine ? 'update' : 'publish';
+  $('down').hidden = !mine;
+  drawAlts();
+};
+
+/* ---- publishing and voting: each person writes one document of their own ---- */
+const say = s => { $('say').textContent = s; };
+const sure = (btn, go) => { if (btn.dataset.sure) return go(); const was = btn.textContent; btn.dataset.sure = 1; btn.textContent = 'really ' + was.toLowerCase() + '?'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = was; }, 4000); };
+const mineNow = async id => { const s = await db.doc('translations/' + id).get(); return s.exists ? JSON.parse(JSON.stringify(s.data())) : {}; };
+const keepHere = rec => { store.kept[poem.key] = rec; save(); drawOthers(); };
+
+const publish = async () => {
+  const p = poem, lines = draft().map(s => s.trim());
+  if (!lines.some(Boolean)) { say('Write at least one line first.'); toLine(0); return; }
+  const rec = { name: $('name').value.trim().slice(0, 40), note: '', lines, at: Date.now() };
+  $('post').disabled = true;
+  if (phase === 'wait') { say('Connecting…'); await Promise.race([ready, new Promise(r => setTimeout(r, 8000))]); }
+  if (shared()) {
+    try {
+      const doc = await mineNow(me); doc[p.key] = rec;
+      await db.doc('translations/' + me).set(doc);
+      docs.set(me, doc); delete store.kept[p.key]; save();
+      if (p === poem) drawOthers();
+      say('Published.');
+      $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
+    } catch (e) {
+      if (e?.code === 'invalid_argument') { mayWrite = false; keepHere(rec); say('Publishing is only open to people invited to edit this page. Your version is kept in this browser, and Copy will let you send it.'); }
+      else if (e?.code === 'quota_exceeded') say('This site is full, so nothing new can be published. Your draft is safe in this browser.');
+      else say('That didn’t go through. Your draft is safe in this browser. Try again in a minute.');
+    }
+  } else {
+    keepHere(rec);
+    say(db && mayWrite === false ? 'Publishing is only open to people invited to edit this page. Your version is kept in this browser, and Copy will let you send it.' : 'Kept in this browser. Other people can’t see it from here, but Copy will let you send it.');
+  }
+  $('post').disabled = false;
+};
+const remove = async id => {
+  try {
+    const doc = await mineNow(id); delete doc[poem.key];
+    const ref = db.doc('translations/' + id);
+    await (Object.keys(doc).length ? ref.set(doc) : ref.delete());
+    docs.set(id, doc); drawOthers(); return true;
+  } catch { say('That didn’t go through. Try again in a minute.'); return false; }
+};
+let queue = Promise.resolve();
+const vote = (id, n) => {
+  if (!shared()) return;
+  const key = voteKey(id);
+  queue = queue.then(async () => {
+    try {
+      const s = await db.doc('votes/' + me).get(), v = { ...(s.exists ? s.data().v : {}) };
+      n ? v[key] = n : delete v[key];
+      votes.set(me, { v }); drawOthers();
+      await db.doc('votes/' + me).set({ v });
+    } catch (e) { if (e?.code === 'invalid_argument') mayWrite = false; drawOthers(); }
+  });
+};
+const connect = async () => {
+  const slow = setTimeout(() => { if (phase === 'wait') { phase = 'slow'; drawOthers(); } }, 10000);
+  const done = p => { clearTimeout(slow); phase = p; drawOthers(); };
+  try {
+    const [d, u] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);
+    if (u) {
+      let editor; [me, owner, mayWrite, editor] = await Promise.all([u.id(), u.isOwner(), u.can('data.write'), u.canEdit()]);
+      if (!me && editor) { me = store.guest ||= 'guest-' + crypto.randomUUID(); save(); }   // an invited editor whom Claude gives no id here
+    }
+    if (!d) return done('off');
+    db = d;
+    await new Promise(ok => {
+      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); } }, () => { done('off'); ok(); });
+      d.collection('votes').onSnapshot(s => { votes = new Map(s.docs.map(x => [x.id, x.data()])); drawOthers(); }, () => {});
+    });
+  } catch { done('off'); }
+};
+
+/* ---- the word card: hover with a mouse, tap on a phone, arrow keys on a keyboard ---- */
+const card = $('card'); let cur = null, held = false, tIn, tOut, touch = false;
+const place = () => {
+  if (sheet.matches) { card.style.left = card.style.top = ''; const r = cur.getBoundingClientRect(), lid = innerHeight - card.offsetHeight - 16; if (r.bottom > lid || r.top < 8) scrollBy({ top: r.bottom - lid * .6, behavior: glide() }); return; }
+  const r = cur.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, room = document.documentElement.clientWidth;
+  const y = r.bottom + 7 + h > innerHeight && r.top - 7 - h > 0 ? r.top - 7 - h : r.bottom + 7;
+  card.style.left = Math.max(10, Math.min(r.left + r.width / 2 - w / 2, room - w - 10)) + scrollX + 'px';
+  card.style.top = y + scrollY + 'px';
+};
+const reveal = (n, hold = false) => {
+  clearTimeout(tIn); clearTimeout(tOut);
+  if (cur !== n) { cur?.classList.remove('on'); n.classList.add('on'); }
+  cur = n; held = hold; const w = n.data;
+  $('c-word').textContent = n.form; $('c-word').lang = poem.lang; $('c-sound').textContent = w.r || ''; $('c-mean').textContent = w.g; $('c-here').textContent = w.here;
+  $('c-from').textContent = w.from; $('c-from').lang = poem.lang;
+  $('c-note').textContent = w.note || ''; $('c-note').hidden = !w.note;
+  $('c-link').href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(w.from);
+  card.hidden = false; card.scrollTop = 0; place();
+};
+function shut() { clearTimeout(tIn); clearTimeout(tOut); cur?.classList.remove('on'); cur = null; held = false; card.hidden = true; }
+const step = d => { const n = words[(words.indexOf(cur) + d + words.length) % words.length]; if (n) reveal(n, true); };
+const leave = () => { clearTimeout(tIn); if (!held && cur) { clearTimeout(tOut); tOut = setTimeout(shut, 220); } };
+const L = $('lines');
+addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
+L.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const n = e.target.closest('.w');
+  if (!n) return leave();
+  clearTimeout(tOut); clearTimeout(tIn);
+  if (n !== cur) tIn = setTimeout(() => reveal(n), cur ? 60 : 110);
+});
+L.addEventListener('pointerleave', leave);
+card.addEventListener('pointerenter', () => clearTimeout(tOut));
+card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') leave(); });
+document.addEventListener('pointerup', e => { if (cur && !e.target.closest?.('.w,#card')) shut(); });
+L.addEventListener('focusin', e => { if (e.target.matches('.w:focus-visible') && !touch) reveal(e.target, true); }); $('yours').addEventListener('focusin', shut);
+L.addEventListener('focusout', e => { if (e.target.matches('.w') && held && !touch && !card.contains(e.relatedTarget)) shut(); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') return shut();
+  const n = e.target.closest?.('.w'); if (!n) return;
+  const i = words.indexOf(n), row = n.closest('.oe'), to = { ArrowRight: words[i + 1], ArrowLeft: words[i - 1], ArrowDown: row.nextElementSibling?.querySelector('.w'), ArrowUp: row.previousElementSibling?.querySelector('.w') }[e.key];
+  if (to) { e.preventDefault(); words.forEach(w => w.tabIndex = -1); to.tabIndex = 0; to.focus(); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(n, true); }
+});
+$('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-shut').onclick = shut;
+
+/* ---- controls ---- */
+const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); };
+$('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); fitAll(); }; cribOn();
+$('all').onclick = () => { open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
+$('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
+$('name').value = store.name;
+$('name').oninput = e => { store.name = e.target.value; save(); };
+$('sign').onsubmit = e => e.preventDefault();
+$('post').onclick = publish;
+$('down').onclick = e => sure(e.target, async () => {
+  const had = store.kept[poem.key]; delete store.kept[poem.key]; save();
+  if (docs.get(me)?.[poem.key] ? await remove(me) : had) { drawOthers(); say('Taken down. Your draft is still here.'); }
+});
+$('copy').onclick = async () => {
+  const lines = draft().map(s => s.trim()); while (lines.length && !lines.at(-1)) lines.pop();
+  if (!lines.length) return say('Nothing to copy yet.');
+  try { await navigator.clipboard.writeText(poem.title + ' (' + poem.by + ')\n\n' + lines.join('\n') + ($('name').value.trim() ? '\n\n' + $('name').value.trim() : '')); say('Copied.'); }
+  catch { say('This view doesn’t allow copying. Select your lines and copy them by hand.'); }
+};
+let wide = 0; const ro = new ResizeObserver(() => { const w = $('yours').clientWidth; if (w !== wide) { wide = w; fitAll(); if (cur) place(); } }); ro.observe($('yours'));
+document.fonts?.ready.then(fitAll);
+addEventListener('hashchange', route);
+addEventListener('visibilitychange', () => { if (!document.hidden && !location.hash.startsWith('#day-') && day !== today()) route(); });   // a tab left open overnight moves on to the new day
+
+/* A new version of the page reloads it for everyone; hand the draft across. */
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ store }));
+route();
+hot?.ready?.(d => { if (d?.store) { Object.assign(store, d.store); $('name').value = store.name; const x = day; day = -1; show(x); } });
+const ready = connect();
+}
+</script>
+</body>
+</html>
