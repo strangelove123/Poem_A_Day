@@ -181,13 +181,13 @@ button{cursor:pointer}
 #daily-mail>button{padding-inline:4px;min-height:44px}#daily-mail .mail{max-width:440px}
 </style>
 <div hidden><form class="mail" id="mail-me">
-  <label for="mail-me-to">Get each day’s poem by email</label>
+  <label for="mail-me-to">Receive each day’s poem in your inbox</label>
   <div><input id="mail-me-to" type="email" name="email" placeholder="your email" autocomplete="email" required><button class="quiet" type="submit">sign up</button></div>
 </form></div>
 <section id="daily-mail" aria-label="Daily email" hidden>
   <button class="quiet" id="mail-open" type="button" aria-expanded="false" aria-controls="mail-all">daily email</button>
   <form class="mail" id="mail-all" hidden>
-    <label for="mail-all-to">A poem to translate, delivered to your inbox each morning</label>
+    <label for="mail-all-to">Receive each day’s poem in your inbox</label>
     <div><input id="mail-all-to" type="email" name="email" placeholder="your email" autocomplete="email" required><button class="quiet" type="submit">sign up</button></div>
   </form>
 </section>
@@ -824,7 +824,9 @@ send.onclick = e => { if (e.target === send) send.close(); };
 const askMail = () => { if (MAIL && !store.mail) $('mail-new').hidden = false; };   // after publishing, until answered once
 if (MAIL) {
   const box = $('post-box'), tell = (head, note) => { $('post-head').textContent = head; $('post-note').textContent = note; };
-  $('daily-mail').hidden = false; let busy = false;
+  /* The field is open from the start. Once someone has signed up here it folds away behind "daily email", in case they need it again. */
+  const fold = () => { const done = store.mail === 'yes'; $('mail-open').hidden = !done; $('mail-all').hidden = done; $('mail-open').setAttribute('aria-expanded', !done); };
+  $('daily-mail').hidden = false; fold(); let busy = false;
   for (const f of [$('mail-new'), $('mail-all'), mailMe]) f.onsubmit = async e => {
     e.preventDefault(); if (busy) return; busy = true;
     const to = f.elements.email.value.trim(); shut(); tell('One moment…', ''); box.showModal();
@@ -834,7 +836,7 @@ if (MAIL) {
       else if (!r.ok) throw 0;
       else {
         store.mail = 'yes'; save(); tell('Check your inbox', 'We sent a link to ' + to + '. Press it and you’re signed up.');
-        $('mail-new').hidden = $('mail-all').hidden = true; $('mail-open').setAttribute('aria-expanded', false); $('mail-new').reset(); $('mail-all').reset(); drawPerson();
+        $('mail-new').hidden = true; fold(); $('mail-new').reset(); $('mail-all').reset(); drawPerson();
       }
     } catch { tell('That didn’t go through', 'Please try again in a few minutes.'); }
     busy = false;
