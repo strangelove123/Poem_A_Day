@@ -36,7 +36,7 @@ const listId = async env => {
 const sans = "'Alegreya Sans','Gill Sans',Calibri,'Segoe UI',Helvetica,Arial,sans-serif";
 const letter = link => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdfdfb"><tr><td align="center" style="padding:48px 20px">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="max-width:420px;margin:0 auto"><tr><td style="text-align:left">
-<div style="margin:0 0 28px;font:25px/1.4 'EB Garamond','Palatino Linotype',Palatino,Georgia,serif;color:#1d1c1a">A new poem in your inbox each morning</div>
+<div style="margin:0 0 28px;font:25px/1.4 'EB Garamond','Palatino Linotype',Palatino,Georgia,serif;color:#1d1c1a">A poem to translate, delivered to your inbox each morning</div>
 <div style="margin:0 0 40px;font:19px/1.5 ${sans}"><a href="${link}" style="color:#1d6a52;text-decoration:none;border-bottom:1px solid #b9d3c8">Yes, sign me up</a></div>
 <div style="font:15px/1.5 ${sans};color:#77766f">If you didn’t ask for this, ignore it and you won’t hear from us again.</div>
 </td></tr></table></td></tr></table>`;
