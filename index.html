@@ -104,9 +104,9 @@ button{cursor:pointer}
   <p class="acts"><button class="quiet" id="post" type="button">publish</button><button class="quiet" id="copy" type="button">copy</button><button class="quiet" id="share" type="button" hidden>share</button><button class="quiet" id="down" type="button" hidden>take down</button></p>
   <p id="say" role="status"></p>
 </form>
-  <form class="mail" id="mail-new" method="post" target="mail-frame" hidden>
+  <form class="mail" id="mail-new" hidden>
     <label for="mail-new-to">Get tomorrow’s poem by email</label>
-    <div><input id="mail-new-to" type="email" name="email" placeholder="your email" autocomplete="email" required><input type="hidden" name="embed" value="1"><button class="quiet" type="submit">sign up</button><button class="quiet" id="mail-no" type="button">no thanks</button></div>
+    <div><input id="mail-new-to" type="email" name="email" placeholder="your email" autocomplete="email" required><button class="quiet" type="submit">sign up</button><button class="quiet" id="mail-no" type="button">no thanks</button></div>
   </form>
 </div>
 <div class="about"><p class="by" id="by"></p><p class="intro" id="intro"></p></div>
@@ -180,15 +180,15 @@ button{cursor:pointer}
 #daily-mail{max-width:620px;margin:0 auto;padding:12px 0 48px;border-top:1px solid var(--rule)}
 #daily-mail>button{padding-inline:4px;min-height:44px}#daily-mail .mail{max-width:440px}
 </style>
-<div hidden><form class="mail" id="mail-me" method="post" target="mail-frame">
+<div hidden><form class="mail" id="mail-me">
   <label for="mail-me-to">Get each day’s poem by email</label>
-  <div><input id="mail-me-to" type="email" name="email" placeholder="your email" autocomplete="email" required><input type="hidden" name="embed" value="1"><button class="quiet" type="submit">sign up</button></div>
+  <div><input id="mail-me-to" type="email" name="email" placeholder="your email" autocomplete="email" required><button class="quiet" type="submit">sign up</button></div>
 </form></div>
 <section id="daily-mail" aria-label="Daily email" hidden>
   <button class="quiet" id="mail-open" type="button" aria-expanded="false" aria-controls="mail-all">daily email</button>
-  <form class="mail" id="mail-all" method="post" target="mail-frame" hidden>
+  <form class="mail" id="mail-all" hidden>
     <label for="mail-all-to">A new poem in your inbox each morning</label>
-    <div><input id="mail-all-to" type="email" name="email" placeholder="your email" autocomplete="email" required><input type="hidden" name="embed" value="1"><button class="quiet" type="submit">sign up</button></div>
+    <div><input id="mail-all-to" type="email" name="email" placeholder="your email" autocomplete="email" required><button class="quiet" type="submit">sign up</button></div>
   </form>
 </section>
 </main>
@@ -245,7 +245,6 @@ button{cursor:pointer}
 #post-box{width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:28px 24px 18px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);text-align:center;overflow-y:auto}
 #post-box::backdrop{background:rgb(0 0 0/.35)}
 #post-head{margin:0;font:26px/1.25 var(--serif)}#post-note{margin:8px 0 0;color:var(--dim);text-wrap:balance;overflow-wrap:anywhere}
-#post-box #post-go{display:block;margin:0 auto;color:var(--dim);font-size:14px}
 #post-box button{min-height:44px;margin-top:14px;padding:8px 20px;border:0;background:none;color:var(--green)}
 #send::backdrop{background:rgb(0 0 0/.35)}
 #pic{display:block;margin:auto;max-width:100%;height:auto;max-height:calc(100dvh - 170px);border:1px solid var(--rule)}
@@ -258,8 +257,7 @@ button{cursor:pointer}
 <dialog id="post-box" aria-labelledby="post-head">
   <p id="post-head" role="status"></p>
   <p id="post-note"></p>
-  <iframe id="mail-frame" name="mail-frame" title="Signing up" hidden></iframe>
-  <button id="post-shut" type="button">close</button><button id="post-go" type="button" hidden>no email after a few minutes?</button>
+  <button id="post-shut" type="button">close</button>
 </dialog>
 <dialog id="send" aria-label="Share your translation">
   <p id="fresh" hidden>Published. Here’s a picture to share.</p>
@@ -281,6 +279,7 @@ button{cursor:pointer}
 <script src="senses.js"></script>
 <script src="sounds.js"></script>
 <script src="firebase-config.js"></script>
+<script src="mail/address.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -600,8 +599,8 @@ const workEl = w => el('article', { class: 'tr' },
   el('div', { class: 'vs' }, w.lines.filter(s => s.trim()).map(s => el('p', {}, s))));
 const mailMe = $('mail-me'), mailMeTo = $('mail-me-to');   // shown on a signed-in person's own page, with their address filled in
 const drawPerson = () => {
-  const m = location.hash.match(/^#(?:me|by-(.+))$/), offer = !!(m && BUTTONDOWN && signed() && store.mail !== 'yes' && (!m[1] || m[1] === me));
-  $('daily-mail').hidden = !BUTTONDOWN || offer;           // one place to sign up at a time
+  const m = location.hash.match(/^#(?:me|by-(.+))$/), offer = !!(m && MAIL && signed() && store.mail !== 'yes' && (!m[1] || m[1] === me));
+  $('daily-mail').hidden = !MAIL || offer;           // one place to sign up at a time
   if (!m) return;
   const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait';
   const folk = own ? [...docs.keys()].filter(k => k !== me).map(k => ({ k, who: nameOf(k), n: works(k).length })).filter(f => f.n).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)) : [];
@@ -821,35 +820,25 @@ $('linkit').onclick = async () => { try { await navigator.clipboard.writeText(sh
 $('nosend').onclick = () => send.close();
 send.onclick = e => { if (e.target === send) send.close(); };
 
-/* The daily email. Buttondown keeps the addresses; none are stored here. With no username, nothing about email is shown.
-   Its answer goes to a hidden frame. When all is well it forwards to subscribed.html (set in Buttondown), which tells us so, and
-   only our own small box is seen. Without that word we
-   can't tell a sign-up from a check that a person is really there, so the box says the same with less certainty, and keeps a quiet
-   way to try again on Buttondown's page. Nobody is sent there unless they press it. */
-const BUTTONDOWN = 'poetrytranslationproject';
-const askMail = () => { if (BUTTONDOWN && !store.mail) $('mail-new').hidden = false; };   // after publishing, until answered once
-if (BUTTONDOWN) {
-  const box = $('post-box'), frame = $('mail-frame'); let to = '', wait = 0, state = '';
-  const tell = (head, note, go) => { $('post-head').textContent = head; $('post-note').textContent = note; $('post-go').hidden = !go; };
-  const sent = sure => {
-    if (state !== 'sent') return; clearTimeout(wait); state = 'done'; store.mail = 'yes'; save();
-    tell('Check your inbox', (sure ? 'We sent a link to ' : 'A link should be on its way to ') + to + '. Press it and you’re signed up.', !sure);
-    $('mail-new').hidden = $('mail-all').hidden = true; $('mail-open').setAttribute('aria-expanded', false); $('mail-new').reset(); $('mail-all').reset(); drawPerson();
+/* The daily email. The address goes to our mail helper (mail/worker.js), which sends a link to confirm it; none are stored here. */
+const askMail = () => { if (MAIL && !store.mail) $('mail-new').hidden = false; };   // after publishing, until answered once
+if (MAIL) {
+  const box = $('post-box'), tell = (head, note) => { $('post-head').textContent = head; $('post-note').textContent = note; };
+  $('daily-mail').hidden = false; let busy = false;
+  for (const f of [$('mail-new'), $('mail-all'), mailMe]) f.onsubmit = async e => {
+    e.preventDefault(); if (busy) return; busy = true;
+    const to = f.elements.email.value.trim(); shut(); tell('One moment…', ''); box.showModal();
+    try {
+      const r = await fetch(MAIL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: to }), signal: AbortSignal.timeout(15000) });
+      if (r.status === 400) tell('Is that address right?', to + ' doesn’t look like an email address.');
+      else if (!r.ok) throw 0;
+      else {
+        store.mail = 'yes'; save(); tell('Check your inbox', 'We sent a link to ' + to + '. Press it and you’re signed up.');
+        $('mail-new').hidden = $('mail-all').hidden = true; $('mail-open').setAttribute('aria-expanded', false); $('mail-new').reset(); $('mail-all').reset(); drawPerson();
+      }
+    } catch { tell('That didn’t go through', 'Please try again in a few minutes.'); }
+    busy = false;
   };
-  $('daily-mail').hidden = false;
-  for (const f of [$('mail-new'), $('mail-all'), mailMe]) {
-    f.action = 'https://buttondown.com/api/emails/embed-subscribe/' + BUTTONDOWN;
-    f.onsubmit = () => {
-      to = f.elements.email.value.trim(); state = 'sent'; shut(); tell('One moment…', '', false); box.showModal();
-      clearTimeout(wait); wait = setTimeout(() => sent(false), 5000);
-    };
-  }
-  frame.onload = () => { if (state !== 'sent') return; clearTimeout(wait); wait = setTimeout(() => sent(false), 1000); };
-  $('post-go').onclick = () => { window.open('https://buttondown.com/' + BUTTONDOWN, '_blank', 'noopener'); box.close(); };
-  addEventListener('message', e => {
-    if (e.source === frame.contentWindow && e.data === 'subscribed') sent(true);
-  });
-  box.onclose = () => { if (state === 'sent') sent(false); };
   $('post-shut').onclick = () => box.close(); box.onclick = e => { if (e.target === box) box.close(); };
   $('mail-no').onclick = () => { store.mail = 'no'; save(); $('mail-new').hidden = true; };
   $('mail-open').onclick = () => { const on = $('mail-all').hidden; $('mail-all').hidden = !on; $('mail-open').setAttribute('aria-expanded', on); if (on) $('mail-all-to').focus(); };

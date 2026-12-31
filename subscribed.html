@@ -20,12 +20,22 @@ a{display:inline-block;margin-top:18px;padding:10px;color:light-dark(#1d6a52,#7c
 <h1 id="head">Check your inbox</h1>
 <p id="note">We sent you a link. Press it and you’re signed up.</p>
 <a href="./">today’s poem</a>
+<script src="mail/address.js"></script>
 <script>
-/* Buttondown sends people here after they sign up, and to subscribed.html?confirmed after they press the link in the email. */
-if (/[?&]confirmed/.test(location.search)) {
-  document.getElementById('head').textContent = 'You’re signed up';
-  document.getElementById('note').textContent = 'A new poem will be in your inbox each morning.';
-} else if (parent !== window) parent.postMessage('subscribed', '*');   // inside the box on the main page: let it do the talking
+/* The link in the confirmation email opens this page, with its signed pass after the #. */
+const say = (head, note) => { document.getElementById('head').textContent = head; document.getElementById('note').textContent = note; };
+const pass = location.hash.slice(1), done = () => say('You’re signed up', 'A new poem will be in your inbox each morning.');
+if (pass && MAIL) {
+  say('One moment…', '');
+  fetch(MAIL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: pass }) }).then(r => {
+    if (r.ok) { done(); history.replaceState(null, '', location.pathname); }
+    else if (r.status === 410) say('This link has run out', 'Sign up again on the site and we’ll send a new one.');
+    else throw 0;
+  }).catch(() => say('That didn’t go through', 'Please open the link again in a few minutes.'));
+}
+/* Until the move is finished, Buttondown still sends people here too. */
+else if (/[?&]confirmed/.test(location.search)) done();
+else if (parent !== window) parent.postMessage('subscribed', '*');
 </script>
 </body>
 </html>
