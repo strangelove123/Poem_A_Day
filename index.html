@@ -143,6 +143,7 @@ button{cursor:pointer}
 </div>
 
 <script src="poems.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -314,13 +315,13 @@ const publish = async () => {
       say('Published.');
       $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
     } catch (e) {
-      if (e?.code === 'invalid_argument') { mayWrite = false; keepHere(rec); say('Publishing is only open to people invited to edit this page. Your version is kept in this browser, and Copy will let you send it.'); }
-      else if (e?.code === 'quota_exceeded') say('This site is full, so nothing new can be published. Your draft is safe in this browser.');
+      if (e?.code === 'permission-denied') { mayWrite = false; keepHere(rec); say('Publishing isn’t available right now. Your version is kept in this browser, and Copy will let you send it.'); }
+      else if (e?.code === 'resource-exhausted') say('This site has reached its limit for today. Your draft is safe in this browser. Try again tomorrow.');
       else say('That didn’t go through. Your draft is safe in this browser. Try again in a minute.');
     }
   } else {
     keepHere(rec);
-    say(db && mayWrite === false ? 'Publishing is only open to people invited to edit this page. Your version is kept in this browser, and Copy will let you send it.' : 'Kept in this browser. Other people can’t see it from here, but Copy will let you send it.');
+    say('Kept in this browser. Other people can’t see it from here, but Copy will let you send it.');
   }
   $('post').disabled = false;
 };
@@ -342,19 +343,19 @@ const vote = (id, n) => {
       n ? v[key] = n : delete v[key];
       votes.set(me, { v }); drawOthers();
       await db.doc('votes/' + me).set({ v });
-    } catch (e) { if (e?.code === 'invalid_argument') mayWrite = false; drawOthers(); }
+    } catch (e) { if (e?.code === 'permission-denied') mayWrite = false; drawOthers(); }
   });
 };
+const load = src => new Promise((ok, no) => document.head.append(el('script', { src, onload: ok, onerror: no })));
 const connect = async () => {
   const slow = setTimeout(() => { if (phase === 'wait') { phase = 'slow'; drawOthers(); } }, 10000);
   const done = p => { clearTimeout(slow); phase = p; drawOthers(); };
   try {
-    const [d, u] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);
-    if (u) {
-      let editor; [me, owner, mayWrite, editor] = await Promise.all([u.id(), u.isOwner(), u.can('data.write'), u.canEdit()]);
-      if (!me && editor) { me = store.guest ||= 'guest-' + crypto.randomUUID(); save(); }   // an invited editor whom Claude gives no id here
-    }
-    if (!d) return done('off');
+    if (!FIREBASE_CONFIG) return done('off');
+    for (const part of ['app', 'auth', 'firestore']) await load('https://www.gstatic.com/firebasejs/13.5.1/firebase-' + part + '-compat.js');
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const d = firebase.firestore();
+    try { me = (await firebase.auth().signInAnonymously()).user.uid; } catch {}   // no account needed: this browser gets an id of its own; without one, reading still works
     db = d;
     await new Promise(ok => {
       d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); } }, () => { done('off'); ok(); });

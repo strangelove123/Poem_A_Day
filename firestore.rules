@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Everyone can read. Each visitor can write only the one document that carries their own id.
+    function mine(id) { return request.auth != null && request.auth.uid == id; }
+
+    match /translations/{id} {
+      allow read: if true;
+      allow create, update: if mine(id) && request.resource.data.size() <= 400;
+      allow delete: if mine(id);
+    }
+    match /votes/{id} {
+      allow read: if true;
+      allow create, update: if mine(id)
+        && request.resource.data.keys().hasOnly(['v'])
+        && request.resource.data.v is map
+        && request.resource.data.v.size() <= 2000;
+      allow delete: if mine(id);
+    }
+  }
+}
