@@ -76,7 +76,7 @@ button{cursor:pointer}
 </section>
 
 <style>
-.foot{padding-top:18px}.about{grid-area:1/1}#sign{grid-area:1/2;margin:0}
+.foot{padding-top:18px}.about{grid-area:1/1}.mine-to-send{grid-area:1/2;min-width:0}#sign{margin:0}
 .ta{display:block;width:100%;min-height:var(--lh);margin:0;padding:calc((var(--lh) - 31px)/2 + 3px) 4px calc((var(--lh) - 31px)/2 - 3px);border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif);resize:none;overflow:hidden}
 .ta::placeholder{color:var(--dim);opacity:.7;font-style:italic}
 .ta:focus{outline:0;border-bottom-color:var(--green)}
@@ -98,11 +98,17 @@ button{cursor:pointer}
 #say{margin:0;padding:0 4px;color:var(--dim);font-size:14px;min-height:22px}
 </style>
 <div class="foot">
+<div class="mine-to-send">
 <form id="sign" autocomplete="off" aria-label="Publish your translation">
   <input id="name" maxlength="40" placeholder="username" aria-label="Username">
   <p class="acts"><button class="quiet" id="post" type="button">publish</button><button class="quiet" id="copy" type="button">copy</button><button class="quiet" id="share" type="button" hidden>share</button><button class="quiet" id="down" type="button" hidden>take down</button></p>
   <p id="say" role="status"></p>
 </form>
+  <form class="mail" id="mail-new" method="post" target="mail-frame" hidden>
+    <label for="mail-new-to">Get tomorrow’s poem by email</label>
+    <div><input id="mail-new-to" type="email" name="email" placeholder="your email" autocomplete="email" required><input type="hidden" name="embed" value="1"><button class="quiet" type="submit">sign up</button><button class="quiet" id="mail-no" type="button">no thanks</button></div>
+  </form>
+</div>
 <div class="about"><p class="by" id="by"></p><p class="intro" id="intro"></p></div>
 </div>
 
@@ -163,6 +169,28 @@ button{cursor:pointer}
 .folk a:hover{color:var(--green)}.folk span:first-child{overflow-wrap:anywhere}.folk span+span{flex:none;color:var(--dim)}
 </style>
 <section id="person" hidden></section>
+
+<style>
+.mail label{display:block;padding:0 4px;font-size:16px}
+.mail div{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+.mail input[type=email]{flex:1 1 180px;min-width:0;min-height:44px;padding:6px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;color:var(--ink);font-size:16px}
+.mail input:focus{outline:0;border-color:var(--green)}.mail button{min-height:44px}.mail [type=submit]{color:var(--green)}
+#mail-new{margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+#mail-me{max-width:440px;margin:22px 0 0}#mail-me label,#mail-me input{padding-inline:0}
+#daily-mail{max-width:620px;margin:0 auto;padding:12px 0 48px;border-top:1px solid var(--rule)}
+#daily-mail>button{padding-inline:4px;min-height:44px}#daily-mail .mail{max-width:440px}
+</style>
+<div hidden><form class="mail" id="mail-me" method="post" target="mail-frame">
+  <label for="mail-me-to">Get each day’s poem by email</label>
+  <div><input id="mail-me-to" type="email" name="email" placeholder="your email" autocomplete="email" required><input type="hidden" name="embed" value="1"><button class="quiet" type="submit">sign up</button></div>
+</form></div>
+<section id="daily-mail" aria-label="Daily email" hidden>
+  <button class="quiet" id="mail-open" type="button" aria-expanded="false" aria-controls="mail-all">daily email</button>
+  <form class="mail" id="mail-all" method="post" target="mail-frame" hidden>
+    <label for="mail-all-to">A new poem in your inbox each morning</label>
+    <div><input id="mail-all-to" type="email" name="email" placeholder="your email" autocomplete="email" required><input type="hidden" name="embed" value="1"><button class="quiet" type="submit">sign up</button></div>
+  </form>
+</section>
 </main>
 
 <style>
@@ -214,6 +242,10 @@ button{cursor:pointer}
 
 <style>
 #send{width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:16px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto}
+#post-box{width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:28px 24px 18px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);text-align:center;overflow-y:auto}
+#post-box::backdrop{background:rgb(0 0 0/.35)}
+#post-head{margin:0;font:26px/1.25 var(--serif)}#post-note{margin:8px 0 0;color:var(--dim);text-wrap:balance;overflow-wrap:anywhere}
+#post-box button{min-height:44px;margin-top:14px;padding:8px 20px;border:0;background:none;color:var(--green)}
 #send::backdrop{background:rgb(0 0 0/.35)}
 #pic{display:block;margin:auto;max-width:100%;height:auto;max-height:calc(100dvh - 170px);border:1px solid var(--rule)}
 .ways{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
@@ -222,6 +254,12 @@ button{cursor:pointer}
 #fresh{margin:0 0 14px;text-wrap:balance;text-align:center;font-size:17px}
 #sent{margin:8px 0 0;min-height:21px;text-align:center;color:var(--dim);font-size:14px}
 </style>
+<dialog id="post-box" aria-labelledby="post-head">
+  <p id="post-head" role="status"></p>
+  <p id="post-note"></p>
+  <iframe id="mail-frame" name="mail-frame" title="Signing up" hidden></iframe>
+  <button id="post-go" type="button" hidden>continue</button><button id="post-shut" type="button">close</button>
+</dialog>
 <dialog id="send" aria-label="Share your translation">
   <p id="fresh" hidden>Published. Here’s a picture to share.</p>
   <img id="pic" width="1080" height="1350" alt="">
@@ -350,7 +388,7 @@ const show = d => {
   $('intro').textContent = poem.intro; $('intro').hidden = !poem.intro;
   $('lines').replaceChildren(...poem.lines.map(rowEl));
   $('by').textContent = poem.by + ' · ' + poem.tongue + ' · ' + poem.where;
-  say('');
+  say(''); $('mail-new').hidden = true;
   columns(); fitAll(); drawOthers(); spread();
 };
 const route = () => {
@@ -360,6 +398,7 @@ const route = () => {
   const d = m !== null && m >= 0 && m <= t ? m : t, again = day >= 0;
   if (m !== null && h !== slug(d)) history.replaceState(null, '', slug(d));   // an old or not-yet-open address becomes the date shown
   if (d !== day) show(d); else if (!was) { columns(); fitAll(); spread(); }
+  if (!was) drawPerson();                 // leaving someone's page: the daily email link comes back
   if (again) scrollTo(0, 0);
 };
 
@@ -459,6 +498,7 @@ const publish = async () => {
       if (p === poem) drawOthers();
       say('Published. It’s with the readers’ translations below.');
       $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
+      if (p === poem) askMail();
       if (first && p === poem) offer(true);   // the first time only, so correcting a line doesn't bring it up again
     } catch (e) {
       if (e?.code === 'permission-denied') { mayWrite = false; keepHere(rec); say('Publishing isn’t available right now. Your version is kept in this browser, and Copy will let you send it.'); }
@@ -501,7 +541,7 @@ const vote = (id, n) => {                // each press moves the score by one: w
 /* ---- accounts: everyone starts with an anonymous id; signing in with Google keeps that id, or moves its work to the account they already had ---- */
 let user = null, note = '';
 const signed = () => !!user && !user.isAnonymous;
-const setUser = u => { user = u; me = u ? u.uid : null; owner = !!u && !u.isAnonymous && me === OWNER; $('acct').textContent = signed() ? 'your translations' : 'sign in'; };
+const setUser = u => { user = u; me = u ? u.uid : null; owner = !!u && !u.isAnonymous && me === OWNER; $('acct').textContent = signed() ? 'your translations' : 'sign in'; mailMeTo.value = signed() && u.email || ''; };
 const keep = () => { clearTimeout(saving); localStorage.setItem(KEY, JSON.stringify(store)); };
 const moveIn = async () => {            // work carried over from an anonymous id; stays in this browser until it has safely arrived
   const m = store.move; if (!m || !me) return;
@@ -557,11 +597,14 @@ const workEl = w => el('article', { class: 'tr' },
   el('h3', {}, w.i <= today() ? el('a', { href: slug(dayOf(w.i)) }, w.p.title) : w.p.title),
   el('small', {}, w.p.by + ' · ' + w.p.tongue + ' · ' + (w.pub ? 'published, ' + ago(w.at) : 'not published, only in this browser')),
   el('div', { class: 'vs' }, w.lines.filter(s => s.trim()).map(s => el('p', {}, s))));
+const mailMe = $('mail-me'), mailMeTo = $('mail-me-to');   // shown on a signed-in person's own page, with their address filled in
 const drawPerson = () => {
-  const m = location.hash.match(/^#(?:me|by-(.+))$/); if (!m) return;
+  const m = location.hash.match(/^#(?:me|by-(.+))$/), offer = !!(m && BUTTONDOWN && signed() && store.mail !== 'yes' && (!m[1] || m[1] === me));
+  $('daily-mail').hidden = !BUTTONDOWN || offer;           // one place to sign up at a time
+  if (!m) return;
   const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait';
   const folk = own ? [...docs.keys()].filter(k => k !== me).map(k => ({ k, who: nameOf(k), n: works(k).length })).filter(f => f.n).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)) : [];
-  const at = document.activeElement?.id === 'uname' ? document.activeElement.selectionStart : null;
+  const typing = document.activeElement === mailMeTo, at = document.activeElement?.id === 'uname' ? document.activeElement.selectionStart : null;
   $('person').replaceChildren(...[
     el('h1', {}, own ? 'Your translations' : wait ? '…' : nameOf(id)),
     own && signed() && el('p', {}, 'Signed in as ' + (user.email || 'you') + '. Only you can see this address. ', el('button', { class: 'quiet', type: 'button', onclick: signOut }, 'sign out')),
@@ -570,6 +613,7 @@ const drawPerson = () => {
     own && !wait && shared() && el('form', { class: 'who', onsubmit: rename }, el('label', { for: 'uname' }, 'Username'),
       el('input', { id: 'uname', maxlength: 40, value: store.name, placeholder: 'Anonymous', autocomplete: 'off', oninput: e => setName(e.target.value) }), el('button', { class: 'quiet', type: 'submit' }, 'save')),
     own && !wait && shared() && el('p', {}, 'Use any name you like. ' + (signed() ? 'Your Google name is never shown.' : '')),
+    offer && mailMe,
     own && note && el('p', { role: 'status' }, note),
     !list.length && el('p', {}, wait ? 'Connecting…' : own ? 'Nothing here yet. What you write will show up here.' : 'Nothing published here.'),
     list.map(workEl),
@@ -578,6 +622,7 @@ const drawPerson = () => {
     folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
     !own && el('p', {}, el('a', { class: 'quiet', href: '#me' }, '‹ all translators')),
   ].flat().filter(Boolean));
+  if (typing && mailMe.isConnected) mailMeTo.focus();
   if (at !== null) { $('uname')?.focus(); $('uname')?.setSelectionRange(at, at); }
 };
 
@@ -774,6 +819,39 @@ $('copypic').onclick = async () => { try { await navigator.clipboard.write([new 
 $('linkit').onclick = async () => { try { await navigator.clipboard.writeText(shot.link); $('sent').textContent = 'Link copied. It opens this poem.'; } catch { $('sent').textContent = shot.link; } };
 $('nosend').onclick = () => send.close();
 send.onclick = e => { if (e.target === send) send.close(); };
+
+/* The daily email. Buttondown keeps the addresses; none are stored here. With no username, nothing about email is shown.
+   Its answer goes to a hidden frame. When all is well it forwards to subscribed.html (set in Buttondown), which tells us so, and
+   only our own small box is seen. Its other pages, such as a check that a person is really there, refuse to be framed: then the box
+   offers to carry on in a new tab. */
+const BUTTONDOWN = 'poetrytranslationproject';
+const askMail = () => { if (BUTTONDOWN && !store.mail) $('mail-new').hidden = false; };   // after publishing, until answered once
+if (BUTTONDOWN) {
+  const box = $('post-box'), frame = $('mail-frame'); let form = null, to = '', wait = 0, state = '';
+  const tell = (head, note, go) => { $('post-head').textContent = head; $('post-note').textContent = note; $('post-go').hidden = !go; };
+  const more = () => { if (state !== 'sent') return; tell('One more step', 'Buttondown, which sends our emails, needs you to finish on its own page.', true); $('post-go').focus(); };
+  $('daily-mail').hidden = false;
+  for (const f of [$('mail-new'), $('mail-all'), mailMe]) {
+    f.action = 'https://buttondown.com/api/emails/embed-subscribe/' + BUTTONDOWN;
+    f.onsubmit = () => {
+      if (f.target !== frame.name) return;
+      form = f; to = f.elements.email.value.trim(); state = 'sent'; shut(); tell('One moment…', '', false); box.showModal();
+      clearTimeout(wait); wait = setTimeout(more, 6000);
+    };
+  }
+  frame.onload = () => { if (state !== 'sent') return; clearTimeout(wait); wait = setTimeout(more, 1500); };
+  $('post-go').onclick = () => { form.target = '_blank'; form.requestSubmit(); form.target = frame.name; box.close(); };
+  addEventListener('message', e => {
+    if (e.source !== frame.contentWindow || e.data !== 'subscribed' || state !== 'sent') return;
+    clearTimeout(wait); state = 'done'; store.mail = 'yes'; save();
+    tell('Check your inbox', 'We sent a link to ' + to + '. Press it and you’re signed up.', false);
+    $('mail-new').hidden = $('mail-all').hidden = true; $('mail-open').setAttribute('aria-expanded', false); $('mail-new').reset(); $('mail-all').reset(); drawPerson();
+  });
+  box.onclose = () => { state = ''; clearTimeout(wait); };
+  $('post-shut').onclick = () => box.close(); box.onclick = e => { if (e.target === box) box.close(); };
+  $('mail-no').onclick = () => { store.mail = 'no'; save(); $('mail-new').hidden = true; };
+  $('mail-open').onclick = () => { const on = $('mail-all').hidden; $('mail-all').hidden = !on; $('mail-open').setAttribute('aria-expanded', on); if (on) $('mail-all-to').focus(); };
+}
 
 /* The welcome letter: comes up by itself on a first visit, and from "about" after that. */
 const letter = $('letter'), greet = () => { shut(); letter.showModal(); letter.scrollTop = 0; };
