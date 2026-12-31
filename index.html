@@ -57,8 +57,8 @@ button{cursor:pointer}
 .g{display:none;position:absolute;top:100%;left:50%;width:max-content;transform:translateX(calc(-50% + var(--dx,0px)));margin-top:-3px;font:13px/12px var(--sans);color:var(--green);letter-spacing:0;text-align:center;text-indent:0;pointer-events:none}
 .crib .g{display:block}
 @media(max-width:640px){.g{font-size:11px;line-height:11px}}
-#crib,#peek{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font-size:17px}
-#crib{justify-self:start}#crib:hover,#crib[aria-pressed=true],#peek:hover{color:var(--green)}
+#crib{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font-size:17px}
+#crib{justify-self:start}#crib:hover,#crib[aria-pressed=true]{color:var(--green)}
 .by{margin:0;color:var(--dim);font-size:15px;text-wrap:balance}
 .intro{margin:4px 0 0;max-width:46ch;color:var(--dim);font-size:15px;text-wrap:pretty}
 </style>
@@ -104,8 +104,14 @@ button{cursor:pointer}
 </div>
 
 <style>
-#translations{margin-top:clamp(56px,12vh,130px);text-align:center;padding-bottom:clamp(60px,12vh,120px)}
-#peek{margin-bottom:22px;padding-inline:14px}#list{display:grid;gap:38px;max-width:620px;margin-inline:auto;text-align:left}#ask{margin:-10px 0 26px;color:var(--dim);font-size:16px}
+#translations{margin:clamp(56px,12vh,120px) auto 0;max-width:620px;padding-bottom:clamp(60px,12vh,120px)}
+.group{margin-top:34px}
+.peek{display:flex;justify-content:space-between;align-items:baseline;gap:16px;width:100%;min-height:48px;padding:9px 0;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;font:22px/30px var(--serif)}
+.peek span{flex:none;font:16px/1.5 var(--sans);color:var(--green)}.peek:hover:not(:disabled){color:var(--green)}.peek:disabled{cursor:default}
+.list{display:grid;gap:38px}.list:not(:empty){margin-top:26px}
+.sort{display:flex;align-items:center;gap:4px;margin:14px 0 -6px -10px;color:var(--dim);font-size:15px}.sort button{min-height:40px;padding:6px 10px}
+.rest{margin-top:26px;min-height:44px;padding-inline:0!important;color:var(--green)!important;font-size:16px!important}
+#ask{margin:0;color:var(--dim);font-size:16px}
 .cm{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:20px;align-items:start}.cm header a:hover{color:var(--green)}
 .cm header{color:var(--dim);font-size:15px}
 .vote{display:flex;flex-direction:column;align-items:center}
@@ -123,9 +129,14 @@ button{cursor:pointer}
 #readers{color:var(--dim);font-size:14px;margin:18px 0 0}
 </style>
 <section id="translations">
-  <button id="peek" type="button" aria-expanded="false" aria-controls="list" hidden></button>
   <p id="ask" hidden>Vote for the translations you like best.</p>
-  <div id="list"></div>
+  <div class="group" id="books"><button class="peek" id="peek-books" type="button" aria-expanded="false" aria-controls="list-books">Published translations<span></span></button>
+    <div class="list" id="list-books"></div></div>
+  <div class="group" id="folks"><button class="peek" id="peek-folks" type="button" aria-expanded="false" aria-controls="list-folks">Readers’ translations<span></span></button>
+    <div class="list" id="list-mine"></div>
+    <div class="sort" id="sort" role="group" aria-label="Order" hidden><button class="quiet" id="by-top" type="button">most votes</button><button class="quiet" id="by-new" type="button">newest</button></div>
+    <div class="list" id="list-folks"></div>
+    <button class="quiet rest" id="rest" type="button" hidden></button></div>
   <p id="readers" hidden></p>
 </section>
 </div>
@@ -260,7 +271,9 @@ let saving;
 const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }, 200); };
 
 let poem, day = -1, words = [], open = new Set();
-const peeked = new Set();   // poems whose other translations have been asked for; forgotten when the page closes
+const peeked = new Set();   // which groups of translations have been asked for, poem by poem; forgotten when the page closes
+const FEW = 5;              // how many readers' translations show before "show all"
+let sortBy = 'top', every = new Set(), order = null;   // order: the readers' list as it stood when it was opened, so nothing jumps while people vote
 const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 
 /* ---- the poem and the lines you write ---- */
@@ -317,7 +330,7 @@ const rowEl = (line, i) => {
 const link = (a, d, on) => { a.href = '#day-' + (d + 1); on ? a.removeAttribute('aria-disabled') : a.setAttribute('aria-disabled', 'true'); a.tabIndex = on ? 0 : -1; };
 const show = d => {
   const t = today();
-  day = d; poem = POEMS[d % N]; words = []; open = new Set(); shut();
+  day = d; poem = POEMS[d % N]; words = []; open = new Set(); order = null; shut();
   link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t);
     $('date').textContent = long(d);
   $('intro').textContent = poem.intro; $('intro').hidden = !poem.intro;
@@ -353,8 +366,16 @@ const versions = () => {
 };
 const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + 'm' : s < 129600 ? Math.round(s / 3600) + 'h' : s < 5184000 ? Math.round(s / 86400) + 'd' : s < 63072000 ? Math.round(s / 2592000) + 'mo' : Math.round(s / 31536000) + 'y'; };
 
+const seen = g => peeked.has(poem.key + '~' + g);
+const groups = () => {
+  const vs = versions(); for (const v of vs) v.score = score(v.id);
+  const folks = vs.filter(v => v.reader && !v.mine), rank = (a, b) => sortBy === 'new' ? b.t - a.t : b.score - a.score || b.t - a.t;
+  if (!order && seen('folks')) order = new Map([...folks].sort(rank).map((v, i) => [v.id, i]));
+  folks.sort((a, b) => order ? (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9) || a.t - b.t : rank(a, b));
+  return { mine: vs.find(v => v.mine), books: vs.filter(v => !v.reader).sort((a, b) => a.t - b.t), folks };
+};
 const drawAlts = () => {
-  const others = !peeked.has(poem.key) ? [] : versions().filter(v => !v.mine).sort((a, b) => a.t - b.t);
+  const g = groups(), others = [...seen('books') ? g.books : [], ...seen('folks') ? g.folks.slice(0, FEW) : []];
   $('all').hidden = !others.length;
   document.querySelectorAll('.row').forEach((row, i) => {
     const on = open.has(i) && others.length > 0, btn = row.querySelector('.more'), ul = row.querySelector('.alts');
@@ -369,25 +390,27 @@ const drawAlts = () => {
   const every = others.length > 0 && open.size === poem.lines.length;
   $('all').setAttribute('aria-pressed', every); $('all').textContent = every ? 'hide other versions' : 'compare line by line';
 };
-const drawOthers = () => {
-  const every = versions(), mine = every.find(v => v.mine), on = true, seen = peeked.has(poem.key), others = every.length - (mine ? 1 : 0), all = every.filter(v => v.mine || seen);
-  $('peek').hidden = !others; $('peek').setAttribute('aria-expanded', seen);
-  $('peek').textContent = seen ? 'hide other translations' : 'show ' + (others === 1 ? 'one other translation' : others + ' other translations');
-  for (const v of all) v.score = score(v.id);
-  all.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.score - a.score || a.t - b.t);
-  const n = all.length;
-  const at = document.activeElement?.id;
-  $('list').hidden = !on || !n; $('ask').hidden = !seen || !others || !shared();
-  $('list').replaceChildren(...on ? all.map(v => {
-    const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared() || v.mine;
-    const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? (v.mine ? 'You can’t vote on your own' : 'Voting isn’t available to you here') : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my === dir ? 0 : dir) }, icon(d, '0 0 22 16'));
-    const total = el('output', {}, String(v.score).replace('-', '−'));
-    return el('article', { class: 'cm', id: v.mine ? 'mine' : null },
-      el('div', { class: 'vote' }, v.mine ? [total, el('small', {}, Math.abs(v.score) === 1 ? 'vote' : 'votes')] : [arrow(1, 'M11 1l10 14H1z', 'Vote up'), total, arrow(-1, 'M11 15L1 1h20z', 'Vote down')]),
-      el('div', {}, el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
+const cardOf = v => {
+  const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared() || v.mine;
+  const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? 'Voting isn’t available to you here' : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my === dir ? 0 : dir) }, icon(d, '0 0 22 16'));
+  const total = el('output', {}, String(v.score).replace('-', '−'));
+  return el('article', { class: 'cm', id: v.mine ? 'mine' : null },
+    el('div', { class: 'vote' }, v.mine ? [total, el('small', {}, Math.abs(v.score) === 1 ? 'vote' : 'votes')] : [arrow(1, 'M11 1l10 14H1z', 'Vote up'), total, arrow(-1, 'M11 15L1 1h20z', 'Vote down')]),
+    el('div', {}, el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
       el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
       (v.src || v.note || (owner && v.reader && !v.mine)) && el('small', {}, v.src || v.note, owner && v.reader && !v.mine && el('button', { type: 'button', onclick: e => sure(e.target, () => remove(v.id)) }, 'remove'))));
-  }) : []);
+};
+const drawOthers = () => {
+  const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
+  const head = (g, count) => { const b = $('peek-' + g), on = seen(g) && count > 0; b.setAttribute('aria-expanded', on); b.disabled = !count; b.lastChild.textContent = !count ? '' : on ? 'hide' : 'show ' + count; return on; };
+  const a = head('books', books.length), b = head('folks', n);
+  $('books').hidden = !books.length; $('folks').hidden = !n && !mine;
+  $('list-books').replaceChildren(...a ? books.map(cardOf) : []);
+  $('list-mine').replaceChildren(...mine ? [cardOf(mine)] : []);
+  $('list-folks').replaceChildren(...b ? (all ? folks : folks.slice(0, FEW)).map(cardOf) : []);
+  $('sort').hidden = !b || n < 2; $('by-top').setAttribute('aria-pressed', sortBy === 'top'); $('by-new').setAttribute('aria-pressed', sortBy === 'new');
+  $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + n;
+  $('ask').hidden = !(a || b) || !shared();
   if (/^(up|down)-/.test(at)) $(at)?.focus({ preventScroll: true });
   $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
   $('readers').hidden = !$('readers').textContent;
@@ -549,7 +572,7 @@ const connect = async () => {
     } catch {}
     await new Promise(ok => {
       d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); takeName(); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); } }, () => { done('off'); ok(); });
-      d.collection('votes').onSnapshot(s => { votes = new Map(s.docs.map(x => [x.id, x.data()])); drawOthers(); }, () => {});
+      let first = true; d.collection('votes').onSnapshot(s => { if (first) { first = false; order = null; } votes = new Map(s.docs.map(x => [x.id, x.data()])); drawOthers(); }, () => {});
     });
   } catch { done('off'); }
 };
@@ -633,7 +656,9 @@ const spread = () => {
 };
 const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); spread(); };
 $('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); }; cribOn();
-$('peek').onclick = () => { peeked.has(poem.key) ? peeked.delete(poem.key) : peeked.add(poem.key); open = new Set(); drawOthers(); };
+for (const g of ['books', 'folks']) $('peek-' + g).onclick = () => { const k = poem.key + '~' + g; peeked.has(k) ? peeked.delete(k) : peeked.add(k); if (g === 'folks') { order = null; every.delete(poem.key); } open = new Set(); drawOthers(); };
+for (const by of ['top', 'new']) $('by-' + by).onclick = () => { sortBy = by; order = null; drawOthers(); };
+$('rest').onclick = () => { const more = !every.has(poem.key); more ? every.add(poem.key) : every.delete(poem.key); drawOthers(); if (!more) $('peek-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
 $('all').onclick = () => { open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
 $('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
 $('name').value = store.name;
