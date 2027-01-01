@@ -45,16 +45,14 @@ const POEMS = [
     { id: 'cornish', who: 'F. W. Cornish', short: 'Cornish', year: 1912, src: 'Loeb Classical Library, in prose', lines: ['I hate and love. Why I do so, perhaps you ask.', 'I know not, but I feel it, and I am in torment.'] },
   ] },
 
-{ key: 'basho-frog', title: 'The old pond', by: 'Matsuo Bashō', lang: 'ja', tongue: 'Japanese', where: 'hokku of 1686, complete', cjk: true, join: '',
-  intro: '',
+{ key: 'basho-sea', title: 'The sea darkens', by: 'Matsuo Bashō', lang: 'ja', tongue: 'Japanese', where: 'hokku of 1684, from Journal of Bleached Bones in a Field', cjk: true, join: '',
+  intro: 'Bashō wrote this by the winter sea at Atsuta, near Nagoya, as the year was ending.',
   lines: [
-    [['古池', 'old pond', '古池', 'noun: 古 “old” and 池 “pond”', 'furuike'], ['や', '(pause)', 'や', 'cutting word: it stops the line and holds the image up', 'ya', 'It has no English equivalent. Translators have tried a dash, a colon, “ah” and “aye”.']],
-    [['蛙', 'frog', '蛙', 'noun, with no mark for one or many', 'kawazu', 'One frog or several: Japanese does not say.'], ['飛び込む', 'jumps in', '飛び込む', 'verb, plain form', 'tobikomu', 'It can end a sentence (“a frog jumps in”) or describe the next noun (“frog-jumping-in water’s sound”).']],
-    [['水', 'water', '水', 'noun', 'mizu'], ['の', 'of', 'の', 'particle joining two nouns', 'no'], ['音', 'sound', '音', 'noun; the poem ends on it with no verb', 'oto']],
+    [['海', 'sea', '海', 'noun, with no particle to mark it as the subject', 'umi'], ['暮れて', 'darkening', '暮れる', 'verb, the linking form: “grows dark, and…”', 'kurete', 'Said of a day or a year coming to its end. Here it is the sea that does it.']],
+    [['鴨', 'wild duck', '鴨', 'noun, with no mark for one or many', 'kamo', 'One duck or several: Japanese does not say. A winter word in haiku.'], ['の', 'of', 'の', 'particle joining two nouns', 'no'], ['声', 'voice', '声', 'noun; used of people, birds and insects', 'koe']],
+    [['ほのかに', 'faintly', 'ほのか', 'adverb, from ほのか “faint”', 'honoka ni', 'Used of what can barely be seen, heard or smelled.'], ['白し', 'is white', '白い', 'adjective, the older form that ends a sentence', 'shiroshi', 'It is the voice that is white. The lines run 5, 5 and 7 syllables, not the usual 5, 7 and 5, so this comes last.']],
   ],
   versions: [
-    { id: 'hearn', who: 'Lafcadio Hearn', short: 'Hearn', year: 1898, src: 'Exotics and Retrospectives', lines: ['Old pond —', 'frogs jumped in —', 'sound of water.'] },
-    { id: 'chamberlain', who: 'Basil Hall Chamberlain', short: 'Chamberlain', year: 1910, src: 'Japanese Poetry', lines: ['The old pond, aye!', 'And the sound of a frog', 'leaping into the water.'] },
   ] },
 
 { key: 'dante-selva', title: 'Nel mezzo del cammin', by: 'Dante Alighieri', lang: 'it', tongue: 'Italian', where: 'Inferno, canto 1, lines 1–3',
