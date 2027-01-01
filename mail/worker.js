@@ -4,7 +4,7 @@
    3. Each morning at 7 in New York: it sends the day's poem, read from mail/emails.txt on the site, to everyone on the list. Resend handles unsubscribing.
    Settings, kept in Cloudflare and never here: RESEND_KEY (from Resend) and SECRET (any long random text; it signs the links).
    Schedule, in UTC: 0,20,40 11-23 * * *     It keeps trying until the evening, so one bad moment doesn't cost a day; a poem already sent isn't sent again. */
-const SITE = 'https://poetrytranslationproject.com', FROM = 'Poetry Translation Project <poem@poetrytranslationproject.com>', LIST = 'Daily poem';
+const SITE = 'https://poetrytranslationproject.com', FROM = 'Language at its Dawn <poem@poetrytranslationproject.com>', LIST = 'Daily poem';
 const WEEK = 7 * 864e5, enc = new TextEncoder();
 
 const api = async (env, method, path, body, extra) => {

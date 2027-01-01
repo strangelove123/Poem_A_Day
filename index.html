@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Poem of the day</title>
+<title>Language at its Dawn</title>
 <link rel="icon" href="favicon.png" sizes="180x180" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.png">
@@ -49,7 +49,7 @@ button{cursor:pointer}
 #poem{padding:clamp(16px,4vh,44px) 0 0}
 .heads,.row,.foot{display:grid;grid-template-columns:var(--poem,minmax(0,1fr)) minmax(0,480px) 40px;column-gap:24px;justify-content:center}
 .row{--lh:calc(27px*1.45 + 16px);align-items:start;padding:3px 0}.row.cjk{--lh:calc(34px*1.5 + 14px)}
-.heads{align-items:center;margin-bottom:8px}.heads #all{justify-self:start;padding-inline:4px}
+.heads{align-items:center;margin-bottom:8px}.heads #all{grid-column:2;justify-self:start;padding-inline:4px}.heads:has(#all[hidden]){display:none}
 .oe{margin:0;padding:2px 0;font-family:var(--serif);font-size:27px;line-height:var(--lh);text-wrap:pretty}
 .measure .oe{white-space:nowrap}
 .oe.cjk{font-size:34px;letter-spacing:.14em}
@@ -63,7 +63,7 @@ button{cursor:pointer}
 .crib .g{display:block}
 @media(max-width:640px){.g{font-size:11px;line-height:11px}}
 #crib{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font-size:17px}
-#crib{justify-self:start}#crib:hover,#crib[aria-pressed=true]{color:var(--green)}
+#crib{display:block}#crib:hover,#crib[aria-pressed=true]{color:var(--green)}
 /* A newcomer's three numbered notes. */
 .guide{display:flex;align-items:center;margin:0;padding-left:2px;color:var(--green);font:italic 20px/25px var(--serif)}.guide[hidden]{display:none}.guide>span{text-wrap:balance}#step-2{padding-left:4px}
 .num{flex:none;align-self:start;box-sizing:border-box;width:25px;height:25px;margin:0 9px 0 0;border:1px solid;border-radius:50%;font:500 15px/23px var(--serif);font-feature-settings:"lnum";text-align:center}
@@ -86,7 +86,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   <a id="next" href="#today" aria-label="The day after">›</a>
 </nav>
 <section id="poem" aria-label="The poem">
-  <div class="heads"><button id="crib" type="button" aria-pressed="false">word for word</button><button class="quiet" id="all" type="button" aria-pressed="false" hidden>compare line by line</button></div>
+  <div class="heads"><button class="quiet" id="all" type="button" aria-pressed="false" hidden>compare line by line</button></div>
   <div class="heads" id="hint" hidden><p class="guide" id="step-1"><b class="num">1</b><span class="tap">Tap a word to see its definition</span><span class="hover">Hover over a word to see its definition</span></p><p class="guide" id="step-2"><b class="num">2</b><span>Write your own translation</span></p><button class="quiet" id="hint-shut" type="button" aria-label="Close these notes">×</button></div>
   <div id="lines"></div>
 </section>
@@ -125,7 +125,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
     <div><input id="mail-new-to" type="email" name="email" placeholder="your email" autocomplete="email" required><button class="quiet" type="submit">sign up</button><button class="quiet" id="mail-no" type="button">no thanks</button></div>
   </form>
 </div>
-<div class="about"><p class="by" id="by"></p><p class="intro" id="intro"></p></div>
+<div class="about"><p class="by" id="by"></p><button id="crib" type="button" aria-pressed="false">word for word</button><p class="intro" id="intro"></p></div>
 </div>
 
 <style>
