@@ -77,14 +77,15 @@ const poemFor = async day => {
   const r = await fetch(SITE + '/mail/emails.txt?x=' + day.utc); if (!r.ok) throw new Error('emails.txt: ' + r.status);
   const rows = (await r.text()).trim().split('\n'), { start, poems } = JSON.parse(rows[0]), n = Math.round((day.utc - Date.UTC(...start)) / 864e5);
   if (!(poems > 0) || rows.length !== poems + 1 || n < 0) throw new Error('emails.txt is incomplete');
-  const m = JSON.parse(rows[1 + n % poems]); let html = m.html.replace('{{DATE}}', day.long).replace('{{LINK}}', day.link), won = null;
-  if (n > 1) try { won = await winnerOf(JSON.parse(rows[1 + (n - 2) % poems]), day); } catch (e) { console.log('no winner shown: ' + e.message); }   // the poem goes out whatever happens here
-  if (won) { const end = html.lastIndexOf('</td></tr></table></td></tr></table>'); if (end > 0) html = html.slice(0, end) + won.html + html.slice(end); else won = null; }
-  return { subject: m.subject, html, winner: won && won.who };
+  const m = JSON.parse(rows[1 + n % poems]); let html = m.html.replace('{{DATE}}', day.long).replace('{{LINK}}', day.link), won = null, yes = null;
+  if (n > 0) try { yes = await yesterdayOf(JSON.parse(rows[1 + (n - 1) % poems]), day); } catch (e) { console.log('no line about yesterday: ' + e.message); }   // the poem goes out whatever happens here
+  if (n > 1) try { won = await winnerOf(JSON.parse(rows[1 + (n - 2) % poems]), day); } catch (e) { console.log('no winner shown: ' + e.message); }
+  const end = html.lastIndexOf('</td></tr></table></td></tr></table>'); if (end > 0) html = html.slice(0, end) + (yes ? yes.html : '') + (won ? won.html : '') + html.slice(end); else yes = won = null;
+  return { subject: m.subject, html, winner: won && won.who, yesterday: yes && yes.n };
 };
 /* The readers' favorite of the poem from two days ago, whose vote ended last night, beside the original. Only with LEAST picks or more, since it goes to everyone.
    The votes and translations are public, as on the site. A tie goes to whoever published first; one changed since the vote ended is left out. */
-const LEAST = 3;
+const LEAST = 2;
 const safe = s => String(s).replace(/[&<>"{}]/g, c => '&#' + c.charCodeAt(0) + ';');   // braces too, so nobody's poem can act as one of Resend's fields
 const store = async (name, fields) => {
   const all = []; let page = '';
@@ -95,6 +96,14 @@ const store = async (name, fields) => {
     const d = await r.json(); all.push(...(d.documents || [])); page = d.nextPageToken || '';
   } while (page && all.length < 6000);
   return all.map(d => [d.name.split('/').pop(), d.fields || {}]);
+};
+const slugOf = t => { const d = new Date(t); return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short' }).toLowerCase() + '-' + d.getUTCDate() + '-' + d.getUTCFullYear(); };
+/* One line about yesterday's poem, whose vote is open until tonight. Left out when fewer than two readers translated it, since then there is nothing to choose between. */
+const yesterdayOf = async (poem, day) => {
+  const n = (await store('translations', ['`' + poem.key + '`'])).filter(([, f]) => (f[poem.key]?.mapValue?.fields?.lines?.arrayValue?.values || []).slice(0, poem.lines.length).some(x => (x.stringValue || '').trim())).length;
+  if (n < 2) return null;
+  const count = ['Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n - 2] || n, link = SITE + '/#' + slugOf(day.utc - 864e5) + '-readers';
+  return { n, html: `<div style="margin:44px 0 0;padding:22px 0 0;border-top:1px solid #e6e5df;font:17px/1.5 ${sans};color:#77766f">${count} readers translated yesterday’s ${safe(poem.called || 'poem')}. <a href="${link}" style="display:inline-block;line-height:1.35;color:#1d6a52;text-decoration:none;border-bottom:1px solid #b9d3c8">See them and pick your favorite</a></div>` };
 };
 const winnerOf = async (poem, day) => {
   const pick = 'pick~' + poem.key, n = new Map();
@@ -108,10 +117,10 @@ const winnerOf = async (poem, day) => {
   const best = all.sort((a, b) => b.n - a.n || a.at - b.at)[0];
   if (all.length < 2 || !best || best.n < LEAST || best.at > day.utc + 8 * 36e5) return null;
   const then = new Date(day.utc - 2 * 864e5), part = o => then.toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
-  const link = SITE + '/#' + [part({ month: 'short' }).toLowerCase(), then.getUTCDate(), then.getUTCFullYear()].join('-');
+  const link = SITE + '/#' + slugOf(then);
   const serif = "'EB Garamond','Palatino Linotype',Palatino,'Songti SC','Hiragino Mincho ProN',Georgia,serif";
   const cell = (t, color, lang) => `<div${lang ? ` lang="${lang}"` : ''} style="padding-left:14px;text-indent:-14px;font:17px/1.4 ${serif};color:${color}">${safe(t)}</div>`;
-  return { who: best.who, html: `<div style="margin:52px 0 0;padding:24px 0 0;border-top:1px solid #e6e5df"><div style="margin:0 0 14px;font:500 15px/1.5 ${sans}"><a href="${link}" style="color:#1d6a52;text-decoration:none">★ ${part({ weekday: 'long' })}’s favorite, by ${safe(best.who)}</a></div>`
+  return { who: best.who, html: `<div style="margin:36px 0 0;padding:24px 0 0;border-top:1px solid #e6e5df"><div style="margin:0 0 14px;font:500 15px/1.5 ${sans}"><a href="${link}" style="color:#1d6a52;text-decoration:none">★ ${part({ weekday: 'long' })}’s favorite, by ${safe(best.who)}</a></div>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${poem.lines.map((l, i) => `<tr><td width="48%" valign="top" style="padding:0 14px 8px 0">${cell(l, '#77766f', poem.lang === 'lzh' ? 'zh' : poem.lang === 'la' ? '' : poem.lang)}</td><td valign="top" style="padding:0 0 8px">${cell(best.lines[i], '#1d1c1a')}</td></tr>`).join('')}</table></div>` };
 };
 const sentAlready = async (env, day) => (need(await api(env, 'GET', '/broadcasts?limit=100'), 'past poems').data || []).find(b => b.name === day.name);
@@ -133,7 +142,7 @@ export default {
       const { email, token, idToken, want, check } = await req.json();
       if (check) {                                                                 // has today's poem gone out? It says only that, and what the poem is
         const day = today(Date.now()), b = await sentAlready(env, day), m = await poemFor(day);
-        return new Response(JSON.stringify({ ok: true, day: day.name, poem: m.subject, winner: m.winner, sent: b ? b.status : false }), { headers: { ...head, 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ ok: true, day: day.name, poem: m.subject, winner: m.winner, yesterday: m.yesterday, sent: b ? b.status : false }), { headers: { ...head, 'Content-Type': 'application/json' } });
       }
       if (idToken) {                                                               // the checkbox: want is true, false, or left out to ask how it stands
         const who = await reader(idToken); if (!who) return say(401, false);

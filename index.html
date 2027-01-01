@@ -502,15 +502,21 @@ const show = d => {
   $('hint').hidden = !!store.hinted; unfold();
   columns(); fitAll(); drawOthers(); spread();
 };
+/* The daily email links to yesterday's readers' translations, as in #jan-1-2027-readers: they open by themselves, and the page goes to them once they have arrived. */
+let landing = -1;
+const land = () => { if (landing === day && !$('everyone').hidden && !$('folks').hidden) { landing = -1; toReaders(); } };
 const route = () => {
-  const h = location.hash, m = dayIn(h), who = h.match(/^#(?:me|by-(.+))$/), t = today(), was = !$('daily').hidden;
+  const full = location.hash, h = full.replace(/-readers$/, ''), m = dayIn(h), who = h.match(/^#(?:me|by-(.+))$/), t = today(), was = !$('daily').hidden;
   $('daily').hidden = !!who; $('person').hidden = $('home').hidden = !who;
   if (who) { shut(); if (day < 0) show(t); drawPerson(); scrollTo(0, 0); return; }
   const d = m !== null && m >= 0 && m <= t ? m : t, again = day >= 0;
-  if (m !== null && h !== slug(d)) history.replaceState(null, '', slug(d));   // an old or not-yet-open address becomes the date shown
+  if (m !== null && full !== slug(d)) history.replaceState(null, '', slug(d));   // an old or not-yet-open address becomes the date shown
+  landing = h !== full && m === d ? d : -1;
+  if (landing === d) peeked.add(POEMS[d % N].key);
   if (d !== day) show(d); else if (!was) { columns(); fitAll(); spread(); }
   if (!was) drawPerson();                 // leaving someone's page: the daily email link comes back
   if (again) scrollTo(0, 0);
+  if (landing === d) { drawOthers(); land(); }
 };
 
 /* ---- everyone's versions ---- */
@@ -915,7 +921,7 @@ const connect = async () => {
       refresh();
     } catch {}
     await new Promise(ok => {
-      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); takeName(); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); cheer(); } }, () => { done('off'); ok(); });
+      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); takeName(); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); land(); cheer(); } }, () => { done('off'); ok(); });
       let first = true; d.collection('votes').onSnapshot(s => { if (first) { first = false; order = {}; } votes = new Map(s.docs.map(x => [x.id, x.data()])); votesIn ||= !s.metadata.fromCache; drawOthers(); cheer(); }, () => {});
     });
   } catch { done('off'); }
