@@ -51,7 +51,7 @@ button{cursor:pointer}
 .heads,.row,.foot{display:grid;grid-template-columns:var(--poem,minmax(0,1fr)) minmax(0,480px) 40px;column-gap:24px;justify-content:center}
 .row{--lh:calc(27px*1.45 + 16px);align-items:start;padding:3px 0}.row.cjk{--lh:calc(34px*1.5 + 14px)}
 .heads{align-items:center;margin-bottom:8px}
-.oe{margin:0;padding:2px 0;font-family:var(--serif);font-size:27px;line-height:var(--lh);text-wrap:pretty}
+.oe{margin:0;padding:2px 0 2px 1.3em;text-indent:-1.3em;font-family:var(--serif);font-size:27px;line-height:var(--lh);text-wrap:pretty}
 .measure .oe{white-space:nowrap}
 .oe.cjk{font-size:34px;letter-spacing:.14em}
 :lang(la){font-feature-settings:"locl" 0!important}   /* EB Garamond otherwise draws u as v in Latin */
@@ -137,7 +137,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 .vote{display:flex;flex-direction:column;align-items:center}
 .vote output{margin-top:3px;color:var(--dim);font-size:16px;line-height:24px;font-variant-numeric:tabular-nums}.vote .pick[aria-pressed=true]+output{color:var(--green)}.cm .vote small{margin:-4px 0 0;font-size:13px}
 .vs{font:20px/30px var(--serif);margin-top:2px}
-.vs p{margin:0;overflow-wrap:anywhere;text-wrap:balance}
+.vs p{margin:0;padding-left:1.6em;text-indent:-1.6em;overflow-wrap:anywhere;text-wrap:pretty}   /* as in printed verse: a line too long for the page runs on indented, so only a real new line starts at the edge */
 .cm small{display:block;margin-top:6px;color:var(--dim);font-size:14px}
 .cm small button{border:0;background:none;padding:4px;color:var(--green);font-size:14px}
 #readers{color:var(--dim);font-size:14px;margin:18px 0 0}
