@@ -168,6 +168,7 @@ button{cursor:pointer}
 .tr .vs{margin-top:8px}
 .folk{list-style:none;margin:10px 0 0;padding:0}
 .folk a{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.folk b{margin-left:10px;font-weight:500;font-size:15px;color:var(--green);white-space:nowrap}
 .folk a:hover{color:var(--green)}.folk span:first-child{overflow-wrap:anywhere}.folk span+span{flex:none;color:var(--dim)}
 .cal{display:flex;flex-wrap:wrap;gap:28px 44px;margin:26px 0 20px}
 .cal section{width:266px}.cal h3{margin:0 0 8px;font:400 15px/1.4 var(--sans);color:var(--dim)}
@@ -447,6 +448,7 @@ const winners = i => {                    // needs a real choice: two translatio
   const n = picks(p), most = Math.max(0, ...n.values()); return most ? [...n].filter(([, x]) => x === most).map(([id]) => ({ id, n: most, ...clean(docs.get(id)[p.key], p) })) : [];
 };
 const wins = id => POEMS.map((_, i) => i).filter(i => winners(i).some(w => w.id === id));
+const starsOf = () => { const all = new Map(); POEMS.forEach((p, i) => { if (i <= today()) for (const [id, n] of picks(p)) all.set(id, (all.get(id) || 0) + n); }); return all; };   // every star each person has been given, on all their poems
 const blind = () => polling(day % N) && entries(poem).length > 1 && !pickOf(votes.get(me), poem);
 const jumble = id => { let h = 7; for (const c of id + me + poem.key) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; };   // while names are hidden the order is different for everyone, so no one is always first
 const freed = new Set();                  // poems whose readers' translations were asked for before publishing
@@ -705,7 +707,7 @@ tickBox.onchange = async () => {
 const drawPerson = () => {
   const m = location.hash.match(/^#(?:me|by-(.+))$/), offer = ownPage() && ticking(); drawMail();
   if (!m) return;
-  const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait';
+  const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait', stars = starsOf(), got = stars.get(own ? me : id) || 0;
   const folk = own ? [...docs.keys()].filter(k => k !== me).map(k => ({ k, who: nameOf(k), n: works(k).length })).filter(f => f.n).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)) : [];
   const typing = document.activeElement === tickBox, at = document.activeElement?.id === 'uname' ? document.activeElement.selectionStart : null;
   $('person').replaceChildren(...[
@@ -718,13 +720,14 @@ const drawPerson = () => {
     own && !wait && shared() && el('p', {}, 'Use any name you like. ' + (signed() ? 'Your Google name is never shown.' : '')),
     offer && tick,
     own && note && el('p', { role: 'status' }, note),
+    !wait && got > 0 && el('p', { class: 'won' }, '★ ' + plural(got, 'star') + ' from readers'),
     own && !wait && calendar(),
     !own && !wait && wins(id).length > 0 && el('p', { class: 'won' }, '★ Readers’ favorite ' + (wins(id).length === 1 ? 'once' : wins(id).length + ' times')),
     !list.length && el('p', {}, wait ? 'Connecting…' : own ? 'What you write will show up here.' : 'Nothing published here.'),
     list.map(workEl),
     own && el('h2', {}, 'Other translators'),
     own && !folk.length && el('p', {}, wait ? 'Connecting…' : phase === 'slow' ? 'Still connecting…' : phase === 'on' ? 'Nobody else has published yet.' : 'Other translators can’t be reached right now.'),
-    folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
+    folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who, stars.has(f.k) && el('b', { 'aria-label': plural(stars.get(f.k), 'star') }, '★ ' + stars.get(f.k))), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
     !own && el('p', {}, el('a', { class: 'quiet', href: '#me' }, '‹ all translators')),
   ].flat(2).filter(Boolean));
   if (typing && offer) tickBox.focus();
