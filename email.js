@@ -31,7 +31,7 @@ const feedFor = (poems, start, ymd) => {
   const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
-<title>Language at its Dawn</title><link>${site}</link><description>A poem to translate each day</description>
+<title>Language At Its Dawn</title><link>${site}</link><description>A poem to translate each day</description>
 <item><title>${esc(m.subject)}</title><link>${link}</link><guid isPermaLink="false">${link}</guid>
 <pubDate>${new Date(Date.UTC(...ymd, 5)).toUTCString()}</pubDate>
 <description>${esc(m.subject)}</description>
