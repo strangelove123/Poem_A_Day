@@ -17,8 +17,8 @@ service cloud.firestore {
       allow create, update: if mine(id) && request.resource.data.size() <= 400;
       allow delete: if mine(id);
     }
-    // Voting takes an account, so that each person has one vote. Publishing does not.
-    function member() { return 'google.com' in request.auth.token.firebase.identities; }
+    // Voting takes an account with a confirmed email, so that each person has one vote. Publishing does not. Google has already confirmed its own.
+    function member() { return 'google.com' in request.auth.token.firebase.identities || request.auth.token.get('email_verified', false) == true; }
 
     match /votes/{id} {
       allow read: if true;

@@ -262,6 +262,26 @@ button{cursor:pointer}
 .ways>*:hover{color:var(--green);border-color:var(--green)}
 #sent{margin:8px 0 0;min-height:21px;text-align:center;color:var(--dim);font-size:14px}
 </style>
+<style>
+#join .go{display:block;color:var(--green);border:1px solid var(--rule);border-radius:4px;background:none;padding:10px 18px;min-height:44px}#join .go:hover{border-color:var(--green)}
+#join>p{margin:18px 0 4px;color:var(--dim)}#join form{max-width:400px}
+#join input{display:block;width:100%;min-height:44px;padding:6px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font-size:17px}#join input:focus{outline:0;border-color:var(--green)}
+#join div{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:6px}#join div .quiet{min-height:44px;padding-inline:4px}#join div .quiet:not(#j-forgot){color:var(--green)}
+#join #j-said{margin:6px 0 0;color:var(--ink);text-wrap:pretty;overflow-wrap:anywhere}#j-said:empty{display:none}#person #join{margin:14px 0 8px}
+#gate{width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:28px 26px 16px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto}
+#gate::backdrop{background:rgb(0 0 0/.35)}#gate h2{margin:0 0 16px;font:400 26px/1.25 var(--serif)}#gate-shut{min-height:44px;margin-top:4px;padding-inline:4px}
+</style>
+<div id="join-spare" hidden><div id="join">
+  <button class="go" id="j-google" type="button">Continue with Google</button>
+  <p>or use your email</p>
+  <form id="j-form">
+    <input id="j-mail" type="email" name="email" placeholder="email" aria-label="Email" autocomplete="username" required>
+    <input id="j-pass" type="password" name="password" placeholder="password" aria-label="Password" autocomplete="current-password" required>
+    <div><button class="quiet" type="submit">sign in</button><button class="quiet" id="j-new" type="button">make an account</button><button class="quiet" id="j-forgot" type="button">forgot password</button></div>
+  </form>
+  <p id="j-said" role="status"></p>
+</div></div>
+<dialog id="gate" aria-labelledby="gate-head"><h2 id="gate-head">Sign in to choose a favorite</h2><div id="gate-in"></div><button class="quiet" id="gate-shut" type="button">close</button></dialog>
 <dialog id="post-box" aria-labelledby="post-head">
   <p id="post-head" role="status"></p>
   <p id="post-note"></p>
@@ -576,10 +596,16 @@ const remove = async id => {
   } catch { say('That didn’t go through. Try again in a minute.'); return false; }
 };
 let queue = Promise.resolve();
-const member = async () => {              // voting takes an account, so that each person has one vote; firestore.rules enforces it
-  if (signed()) return true;
-  await signIn(); if (signed()) return true;
-  if (note) { $('post-head').textContent = 'Sign in to choose a favorite'; $('post-note').textContent = note; $('post-box').showModal(); } return false;
+let gateDone = null;
+const member = async () => {              // voting takes an account with a confirmed address, so that each person has one vote; firestore.rules enforces it
+  if (!signed()) {
+    const box = $('gate'); joinSay(''); $('gate-in').append(join); box.showModal();
+    await new Promise(ok => { gateDone = ok; box.addEventListener('close', ok, { once: true }); }); drawPerson();   // closed, or signed in
+    if (!signed()) return false;
+  }
+  if (confirmed() || await refresh()) return true;
+  $('post-head').textContent = 'Confirm your email first'; $('post-note').textContent = 'We sent a link to ' + user.email + '. Press it, then come back and choose your favorite. If it isn’t there, check spam.';
+  if (!document.querySelector('dialog[open]')) $('post-box').showModal(); return false;
 };
 const pick = async id => {
   const p = poem; if (!shared() || !await member() || id === me) return;
@@ -598,13 +624,15 @@ const cast = (key, n) => {
 /* ---- accounts: everyone starts with an anonymous id; signing in with Google keeps that id, or moves its work to the account they already had ---- */
 let user = null, note = '';
 const signed = () => !!user && !user.isAnonymous;
+const google = () => signed() && user.providerData.some(p => p.providerId === 'google.com');
+const confirmed = () => google() || signed() && user.emailVerified;   // Google has already checked its addresses; for others, a link we send does
 const setUser = u => { user = u; me = u ? u.uid : null; owner = !!u && !u.isAnonymous && me === OWNER; $('acct').textContent = signed() ? 'your translations' : 'sign in'; loadMail(); };
 const keep = () => { clearTimeout(saving); localStorage.setItem(KEY, JSON.stringify(store)); };
 const moveIn = async () => {            // work carried over from an anonymous id; stays in this browser until it has safely arrived
   const m = store.move; if (!m || !me) return;
   const old = await mineNow(me), doc = { ...m.doc, ...old }, name = old._name || m.doc?._name; if (name) named(doc, name);
   if (Object.keys(doc).length) await db.doc('translations/' + me).set(doc);
-  if (!signed()) { store.move = m.v && Object.keys(m.v).length ? { v: m.v } : undefined; return keep(); }   // votes wait until there is an account to hold them
+  if (!confirmed()) { store.move = m.v && Object.keys(m.v).length ? { v: m.v } : undefined; return keep(); }   // votes wait until there is an account to hold them
   const s = await db.doc('votes/' + me).get(), v = { ...m.v, ...(s.exists ? s.data().v : {}) };
   for (const k in v) if (k.endsWith('~' + me) || v[k] === me) delete v[k];
   if (Object.keys(v).length) await db.doc('votes/' + me).set({ v });
@@ -621,27 +649,72 @@ const rename = async e => {
   catch { note = 'That didn’t go through. Try again in a minute.'; }
   document.activeElement?.blur(); drawOthers();
 };
-const signIn = async () => {
-  note = '';
-  try {
-    const g = new firebase.auth.GoogleAuthProvider(), auth = firebase.auth(); g.setCustomParameters({ prompt: 'select_account' });
-    try { setUser((await (user?.isAnonymous ? user.linkWithPopup(g) : auth.signInWithPopup(g))).user); }
-    catch (e) {
-      if (e?.code !== 'auth/credential-already-in-use' || !e.credential) throw e;
-      const doc = await mineNow(me), s = await db.doc('votes/' + me).get();
-      store.move = { doc: { ...store.move?.doc, ...doc }, v: { ...store.move?.v, ...(s.exists ? s.data().v : {}) } }; keep();
-      try {
-        await db.doc('translations/' + me).delete(); await db.doc('votes/' + me).delete();
-        setUser((await auth.signInWithCredential(e.credential)).user);
-      } finally { await moveIn(); }     // if signing in failed, this puts everything back where it was
-    }
-    await user.getIdToken(true);        // the database learns straight away that this is now an account
-  } catch (e) {
-    note = /popup-closed|cancelled-popup|user-cancelled/.test(e?.code) ? '' : e?.code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'
-      : /operation-not-allowed|unauthorized-domain/.test(e?.code) ? 'Accounts aren’t switched on here yet.' : 'That didn’t go through. Try again in a minute.';
-  }
-  drawOthers();
+const join = $('join'), joinSay = t => { $('j-said').textContent = t; };
+const arrive = async () => {              // just signed in, one way or another
+  await user.getIdToken(true);            // the database learns straight away that this is now an account
+  $('j-form').reset(); joinSay(''); if ($('gate').open) $('gate').close(); drawOthers(); gateDone?.();
 };
+const moveTo = async enter => {           // into an account that already exists, taking along what was written here
+  const doc = await mineNow(me), s = await db.doc('votes/' + me).get();
+  store.move = { doc: { ...store.move?.doc, ...doc }, v: { ...store.move?.v, ...(s.exists ? s.data().v : {}) } }; keep();
+  try {
+    await db.doc('translations/' + me).delete(); await db.doc('votes/' + me).delete();
+    setUser((await enter()).user);
+  } finally { await moveIn(); }           // if signing in failed, this puts everything back where it was
+};
+const trouble = e => { const c = e?.code || '';
+  return /popup-closed|cancelled-popup|user-cancelled/.test(c) ? '' : c === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'
+    : /operation-not-allowed|unauthorized-domain/.test(c) ? 'This way of signing in isn’t switched on here yet.'
+    : /email-already-in-use|credential-already-in-use/.test(c) ? 'There’s already an account with that email. Press “sign in”, or use Google if that’s how you made it.'
+    : /invalid-email|missing-email/.test(c) ? 'That doesn’t look like an email address.'
+    : /weak-password|password-does-not-meet/.test(c) ? 'Choose a longer password, 8 characters or more.'
+    : /wrong-password|user-not-found|invalid-login|invalid-credential/.test(c) ? 'That email and password don’t match. If you usually use Google, press “Continue with Google”.'
+    : c === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes and try again.' : 'That didn’t go through. Try again in a minute.'; };
+let joining = false;
+const attempt = async go => {
+  if (joining) return; joining = true; note = ''; joinSay('One moment…');
+  try { await go(firebase.auth()); await arrive(); } catch (e) { joinSay(trouble(e)); drawOthers(); }
+  joining = false;
+};
+const signIn = () => attempt(async auth => {
+  const g = new firebase.auth.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' });
+  try { setUser((await (user?.isAnonymous ? user.linkWithPopup(g) : auth.signInWithPopup(g))).user); }
+  catch (e) {
+    if (!/credential-already-in-use|email-already-in-use/.test(e?.code) || !e.credential) throw e;
+    await moveTo(() => auth.signInWithCredential(e.credential));
+  }
+});
+const sendLink = async () => { try { await user.sendEmailVerification({ url: SITE + '#me' }); } catch (e) { if (e?.code === 'auth/too-many-requests') throw e; await user.sendEmailVerification(); } };
+const typedIn = () => [$('j-mail').value.trim(), $('j-pass').value];
+const mailNew = () => attempt(async auth => {
+  const [to, pass] = typedIn(); if (pass.length < 8) throw { code: 'auth/weak-password' };
+  setUser((await (user?.isAnonymous ? user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(to, pass)) : auth.createUserWithEmailAndPassword(to, pass))).user);
+  try { await sendLink(); note = 'Your account is ready. We sent a link to ' + to + '. Press it to confirm your address, and then you can choose favorites. If it isn’t there, check spam.'; }
+  catch { note = 'Your account is ready, but the email to confirm your address didn’t go out. Press “send the link again” in a few minutes.'; }
+});
+const mailIn = () => attempt(async auth => {
+  const [to, pass] = typedIn();
+  if (!user?.isAnonymous) { setUser((await auth.signInWithEmailAndPassword(to, pass)).user); return; }
+  const side = firebase.initializeApp(FIREBASE_CONFIG, 'check' + Date.now());   // the password is tried on the side first: a wrong one must not disturb what's written here
+  try { await side.auth().setPersistence(firebase.auth.Auth.Persistence.NONE); await side.auth().signInWithEmailAndPassword(to, pass); } finally { side.delete().catch(() => {}); }
+  await moveTo(() => auth.signInWithEmailAndPassword(to, pass));
+});
+const refresh = async () => {             // has the link in the email been pressed since we last looked?
+  if (!signed() || confirmed()) return confirmed();
+  try { await user.reload(); if (!user.emailVerified) return false; await user.getIdToken(true); if (store.move) await moveIn(); } catch { return false; }
+  note = 'Your email is confirmed. You can choose favorites now.'; loadMail(); drawOthers(); return true;
+};
+$('j-google').onclick = signIn;
+$('j-form').onsubmit = e => { e.preventDefault(); mailIn(); };
+$('j-new').onclick = () => { if ($('j-form').reportValidity()) mailNew(); };
+$('j-forgot').onclick = async () => {
+  const to = $('j-mail').value.trim(); if (!to) { joinSay('Type your email above first.'); return $('j-mail').focus(); }
+  try { await firebase.auth().sendPasswordResetEmail(to); joinSay('If ' + to + ' has an account, a link to choose a new password is on its way. Check spam too.'); }
+  catch (e) { joinSay(/user-not-found/.test(e?.code) ? 'If ' + to + ' has an account, a link to choose a new password is on its way. Check spam too.' : trouble(e)); }
+};
+$('gate-shut').onclick = () => $('gate').close(); $('gate').onclick = e => { if (e.target === $('gate')) $('gate').close(); };
+addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+const again = async e => { const b = e.target; b.disabled = true; try { await sendLink(); note = 'Sent again to ' + user.email + '.'; } catch (x) { note = trouble(x); } drawPerson(); };
 const signOut = async () => { note = ''; try { await firebase.auth().signOut(); setUser(null); setUser((await firebase.auth().signInAnonymously()).user); } catch {} drawOthers(); };
 
 /* ---- a page for each translator, and your own ---- */
@@ -711,15 +784,17 @@ const drawPerson = () => {
   if (!m) return;
   const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait', won = own ? allWins() : null;
   const folk = own ? [...docs.keys()].filter(k => k !== me).map(k => ({ k, who: nameOf(k), n: works(k).length })).filter(f => f.n).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)) : [];
+  const form = own && !signed() && !wait && !!db && !$('gate').open, held = join.contains(document.activeElement) ? document.activeElement : null; if (!form && !$('gate').open) $('join-spare').append(join);
   const typing = document.activeElement === tickBox, at = document.activeElement?.id === 'uname' ? document.activeElement.selectionStart : null;
   $('person').replaceChildren(...[
     el('h1', {}, own ? 'Your translations' : wait ? '…' : nameOf(id)),
     own && signed() && el('p', {}, 'Signed in as ' + (user.email || 'you') + '. Only you can see this address. ', el('button', { class: 'quiet', type: 'button', onclick: signOut }, 'sign out')),
     own && !signed() && !wait && el('p', {}, 'Make an account to keep your translations and find them on any device.'),
-    own && !signed() && !wait && db && el('button', { class: 'go', type: 'button', onclick: signIn }, 'Continue with Google'),
+    form && join,
+    own && signed() && !confirmed() && el('p', {}, 'Confirm your email to choose favorites. ', el('button', { class: 'quiet', type: 'button', onclick: again }, 'send the link again')),
     own && !wait && shared() && el('form', { class: 'who', onsubmit: rename }, el('label', { for: 'uname' }, 'Username'),
       el('input', { id: 'uname', maxlength: 40, value: store.name, placeholder: 'Anonymous', autocomplete: 'off', oninput: e => setName(e.target.value) }), el('button', { class: 'quiet', type: 'submit' }, 'save')),
-    own && !wait && shared() && el('p', {}, 'Use any name you like. ' + (signed() ? 'Your Google name is never shown.' : '')),
+    own && !wait && shared() && el('p', {}, 'Use any name you like. ' + (google() ? 'Your Google name is never shown.' : signed() ? 'Your email is never shown.' : '')),
     offer && tick,
     own && note && el('p', { role: 'status' }, note),
     own && !wait && calendar(),
@@ -731,7 +806,7 @@ const drawPerson = () => {
     folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who, won.has(f.k) && starRow(won.get(f.k))), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
     !own && el('p', {}, el('a', { class: 'quiet', href: '#me' }, '‹ all translators')),
   ].flat(2).filter(Boolean));
-  if (typing && offer) tickBox.focus();
+  if (typing && offer) tickBox.focus(); if (held && form) held.focus({ preventScroll: true });
   if (at !== null) { $('uname')?.focus(); $('uname')?.setSelectionRange(at, at); }
 };
 
@@ -749,6 +824,7 @@ const connect = async () => {
       const auth = firebase.auth(), had = await new Promise(ok => { const off = auth.onAuthStateChanged(u => { off(); ok(u); }); });
       setUser(had || (await auth.signInAnonymously()).user);
       if (store.move) await moveIn();
+      refresh();
     } catch {}
     await new Promise(ok => {
       d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); takeName(); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); cheer(); } }, () => { done('off'); ok(); });
