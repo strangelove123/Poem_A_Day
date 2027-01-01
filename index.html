@@ -263,25 +263,31 @@ button{cursor:pointer}
 #sent{margin:8px 0 0;min-height:21px;text-align:center;color:var(--dim);font-size:14px}
 </style>
 <style>
-#join .go{display:block;color:var(--green);border:1px solid var(--rule);border-radius:4px;background:none;padding:10px 18px;min-height:44px}#join .go:hover{border-color:var(--green)}
-#join>p{margin:18px 0 4px;color:var(--dim)}#join form{max-width:400px}
-#join input{display:block;width:100%;min-height:44px;padding:6px 4px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font-size:17px}#join input:focus{outline:0;border-color:var(--green)}
-#join div{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:6px}#join div .quiet{min-height:44px;padding-inline:4px}#join div .quiet:not(#j-forgot){color:var(--green)}
-#join #j-said{margin:6px 0 0;color:var(--ink);text-wrap:pretty;overflow-wrap:anywhere}#j-said:empty{display:none}#person #join{margin:14px 0 8px}
-#gate{width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:28px 26px 16px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto}
-#gate::backdrop{background:rgb(0 0 0/.35)}#gate h2{margin:0 0 16px;font:400 26px/1.25 var(--serif)}#gate-shut{min-height:44px;margin-top:4px;padding-inline:4px}
+#gate{width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:26px 26px 24px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto}
+#gate::backdrop{background:rgb(0 0 0/.35)}#gate h2{margin:0 40px 18px 0;font:400 26px/1.25 var(--serif);text-wrap:balance}
+#gate-shut{position:absolute;top:14px;right:12px;width:44px;height:44px;font-size:24px;line-height:1}
+#gate input{display:block;width:100%;height:48px;margin:0 0 10px;padding:0 14px;border:1px solid transparent;border-radius:5px;background:var(--tint);color:var(--ink);font-size:17px}#gate input:focus{outline:0;border-color:var(--green)}
+#gate .big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;border:1px solid var(--rule);border-radius:5px;background:none;color:var(--ink);font-size:17px}#gate .big:hover{border-color:var(--green)}
+#gate #j-go{border-color:var(--green);background:var(--green);color:var(--bg)}
+#j-more{display:flex;justify-content:space-between;margin:2px 0 0}#j-more .quiet{min-height:44px;padding-inline:2px}#j-new{color:var(--green)}
+#gate .or{display:flex;align-items:center;gap:12px;margin:10px 0 14px;color:var(--dim);font-size:15px}#gate .or::before,#gate .or::after{content:"";flex:1;border-top:1px solid var(--rule)}
+#j-anon{margin-top:10px}#j-stay p{margin:8px 0 0;color:var(--dim);font-size:15px;line-height:1.4;text-align:center;text-wrap:balance}
+#j-said{margin:2px 0 8px;font-size:16px;line-height:1.4;text-wrap:pretty;overflow-wrap:anywhere}#j-said:empty{display:none}
+#person .go{display:block;margin:14px 0 8px;color:var(--green);border:1px solid var(--rule);border-radius:4px;background:none;padding:10px 18px;min-height:44px}#person .go:hover{border-color:var(--green)}
 </style>
-<div id="join-spare" hidden><div id="join">
-  <button class="go" id="j-google" type="button">Continue with Google</button>
-  <p>or use your email</p>
+<dialog id="gate" aria-labelledby="gate-head">
+  <h2 id="gate-head">Sign in</h2><button class="quiet" id="gate-shut" type="button" aria-label="Close">×</button>
   <form id="j-form">
     <input id="j-mail" type="email" name="email" placeholder="email" aria-label="Email" autocomplete="username" required>
     <input id="j-pass" type="password" name="password" placeholder="password" aria-label="Password" autocomplete="current-password" required>
-    <div><button class="quiet" type="submit">sign in</button><button class="quiet" id="j-new" type="button">make an account</button><button class="quiet" id="j-forgot" type="button">forgot password</button></div>
+    <p id="j-said" role="status"></p>
+    <button class="big" id="j-go" type="submit">Sign in</button>
+    <div id="j-more"><button class="quiet" id="j-new" type="button">make an account</button><button class="quiet" id="j-forgot" type="button">forgot password</button></div>
   </form>
-  <p id="j-said" role="status"></p>
-</div></div>
-<dialog id="gate" aria-labelledby="gate-head"><h2 id="gate-head">Sign in to choose a favorite</h2><div id="gate-in"></div><button class="quiet" id="gate-shut" type="button">close</button></dialog>
+  <p class="or">or</p>
+  <button class="big" id="j-google" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button>
+  <div id="j-stay"><button class="big" id="j-anon" type="button">Stay anonymous</button><p>You can write and publish without an account, but not pick favorites.</p></div>
+</dialog>
 <dialog id="post-box" aria-labelledby="post-head">
   <p id="post-head" role="status"></p>
   <p id="post-note"></p>
@@ -596,11 +602,20 @@ const remove = async id => {
   } catch { say('That didn’t go through. Try again in a minute.'); return false; }
 };
 let queue = Promise.resolve();
-let gateDone = null;
+let gateDone = null, making = false, gateHead = '';
+const gateMode = on => {                  // the same two boxes sign you in or make an account
+  making = on; joinSay(''); $('gate-head').textContent = on ? 'Make an account' : gateHead; $('j-go').textContent = on ? 'Make an account' : 'Sign in';
+  $('j-new').textContent = on ? 'sign in instead' : 'make an account'; $('j-forgot').hidden = on;
+  $('j-pass').placeholder = on ? 'choose a password' : 'password'; $('j-pass').autocomplete = on ? 'new-password' : 'current-password';
+};
+const openGate = why => new Promise(ok => {   // resolves once it is closed, or they have signed in
+  gateHead = why || 'Sign in'; gateMode(false); $('j-stay').hidden = !!why; gateDone = ok; const box = $('gate');
+  box.addEventListener('close', () => { $('j-pass').value = ''; ok(); }, { once: true }); box.showModal();
+});
+const signInPage = async () => { await openGate(); if (signed() && !ownPage()) location.hash = '#me'; drawPerson(); };
 const member = async () => {              // voting takes an account with a confirmed address, so that each person has one vote; firestore.rules enforces it
   if (!signed()) {
-    const box = $('gate'); joinSay(''); $('gate-in').append(join); box.showModal();
-    await new Promise(ok => { gateDone = ok; box.addEventListener('close', ok, { once: true }); }); drawPerson();   // closed, or signed in
+    await openGate('Sign in to pick a favorite');
     if (!signed()) return false;
   }
   if (confirmed() || await refresh()) return true;
@@ -649,7 +664,7 @@ const rename = async e => {
   catch { note = 'That didn’t go through. Try again in a minute.'; }
   document.activeElement?.blur(); drawOthers();
 };
-const join = $('join'), joinSay = t => { $('j-said').textContent = t; };
+const joinSay = t => { $('j-said').textContent = t; };
 const arrive = async () => {              // just signed in, one way or another
   await user.getIdToken(true);            // the database learns straight away that this is now an account
   $('j-form').reset(); joinSay(''); if ($('gate').open) $('gate').close(); drawOthers(); gateDone?.();
@@ -665,7 +680,7 @@ const moveTo = async enter => {           // into an account that already exists
 const trouble = e => { const c = e?.code || '';
   return /popup-closed|cancelled-popup|user-cancelled/.test(c) ? '' : c === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'
     : /operation-not-allowed|unauthorized-domain/.test(c) ? 'This way of signing in isn’t switched on here yet.'
-    : /email-already-in-use|credential-already-in-use/.test(c) ? 'There’s already an account with that email. Press “sign in”, or use Google if that’s how you made it.'
+    : /email-already-in-use|credential-already-in-use/.test(c) ? 'There’s already an account with that email. Choose “sign in instead”, or use Google if that’s how you made it.'
     : /invalid-email|missing-email/.test(c) ? 'That doesn’t look like an email address.'
     : /weak-password|password-does-not-meet/.test(c) ? 'Choose a longer password, 8 characters or more.'
     : /wrong-password|user-not-found|invalid-login|invalid-credential/.test(c) ? 'That email and password don’t match. If you usually use Google, press “Continue with Google”.'
@@ -705,8 +720,10 @@ const refresh = async () => {             // has the link in the email been pres
   note = 'Your email is confirmed. You can choose favorites now.'; loadMail(); drawOthers(); return true;
 };
 $('j-google').onclick = signIn;
-$('j-form').onsubmit = e => { e.preventDefault(); mailIn(); };
-$('j-new').onclick = () => { if ($('j-form').reportValidity()) mailNew(); };
+$('j-form').onsubmit = e => { e.preventDefault(); making ? mailNew() : mailIn(); };
+$('j-new').onclick = () => gateMode(!making);
+$('j-anon').onclick = () => { $('gate').close(); location.hash = '#me'; };
+$('acct').onclick = e => { if (db && user && !signed()) { e.preventDefault(); signInPage(); } };
 $('j-forgot').onclick = async () => {
   const to = $('j-mail').value.trim(); if (!to) { joinSay('Type your email above first.'); return $('j-mail').focus(); }
   try { await firebase.auth().sendPasswordResetEmail(to); joinSay('If ' + to + ' has an account, a link to choose a new password is on its way. Check spam too.'); }
@@ -728,7 +745,7 @@ const calendar = () => {
   const t = today(), full = new Set(works('me').filter(w => w.pub || store.kept[w.p.key]).map(w => w.i)), best = new Set(me ? wins(me) : []), months = [];
   for (let d = t; d >= 0; d = Math.round((new Date(dateOf(d).getFullYear(), dateOf(d).getMonth(), 0) - dateOf(0)) / 864e5)) months.push(new Date(dateOf(d).getFullYear(), dateOf(d).getMonth(), 1));
   const n = [...Array(t + 1).keys()].filter(d => full.has(d % N)).length;
-  return [el('p', { class: 'tally' }, n ? 'You’ve translated ' + n + ' of ' + plural(t + 1, 'poem') + ' so far.' : plural(t + 1, 'poem') + ' so far. Each one you translate fills in its day.'),
+  return [n > 0 && el('p', { class: 'tally' }, 'You’ve translated ' + n + ' of ' + plural(t + 1, 'poem') + ' so far.'),
     best.size > 0 && el('p', {}, '★ Readers’ favorite ' + (best.size === 1 ? 'once' : best.size + ' times')),
     el('div', { class: 'cal' }, months.map(m => { const y = m.getFullYear(), k = m.getMonth();
       return el('section', {}, el('h3', {}, m.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })), el('div', {}, Array.from({ length: new Date(y, k + 1, 0).getDate() }, (_, x) => {
@@ -784,13 +801,12 @@ const drawPerson = () => {
   if (!m) return;
   const id = m[1] || 'me', own = id === 'me' || id === me, list = works(id), wait = phase === 'wait', won = own ? allWins() : null;
   const folk = own ? [...docs.keys()].filter(k => k !== me).map(k => ({ k, who: nameOf(k), n: works(k).length })).filter(f => f.n).sort((a, b) => b.n - a.n || a.who.localeCompare(b.who)) : [];
-  const form = own && !signed() && !wait && !!db && !$('gate').open, held = join.contains(document.activeElement) ? document.activeElement : null; if (!form && !$('gate').open) $('join-spare').append(join);
   const typing = document.activeElement === tickBox, at = document.activeElement?.id === 'uname' ? document.activeElement.selectionStart : null;
   $('person').replaceChildren(...[
     el('h1', {}, own ? 'Your translations' : wait ? '…' : nameOf(id)),
     own && signed() && el('p', {}, 'Signed in as ' + (user.email || 'you') + '. Only you can see this address. ', el('button', { class: 'quiet', type: 'button', onclick: signOut }, 'sign out')),
-    own && !signed() && !wait && el('p', {}, 'Make an account to keep your translations and find them on any device.'),
-    form && join,
+    own && !signed() && !wait && el('p', {}, 'You’re anonymous. Sign in to keep your translations and find them on any device.'),
+    own && !signed() && !wait && db && el('button', { class: 'go', type: 'button', onclick: signInPage }, 'Sign in'),
     own && signed() && !confirmed() && el('p', {}, 'Confirm your email to choose favorites. ', el('button', { class: 'quiet', type: 'button', onclick: again }, 'send the link again')),
     own && !wait && shared() && el('form', { class: 'who', onsubmit: rename }, el('label', { for: 'uname' }, 'Username'),
       el('input', { id: 'uname', maxlength: 40, value: store.name, placeholder: 'Anonymous', autocomplete: 'off', oninput: e => setName(e.target.value) }), el('button', { class: 'quiet', type: 'submit' }, 'save')),
@@ -806,7 +822,7 @@ const drawPerson = () => {
     folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who, won.has(f.k) && starRow(won.get(f.k))), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
     !own && el('p', {}, el('a', { class: 'quiet', href: '#me' }, '‹ all translators')),
   ].flat(2).filter(Boolean));
-  if (typing && offer) tickBox.focus(); if (held && form) held.focus({ preventScroll: true });
+  if (typing && offer) tickBox.focus();
   if (at !== null) { $('uname')?.focus(); $('uname')?.setSelectionRange(at, at); }
 };
 
