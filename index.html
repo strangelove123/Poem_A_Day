@@ -124,6 +124,7 @@ button{cursor:pointer}
 .cm{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:20px;align-items:start}.cm header a:hover{color:var(--green)}
 .cm header{color:var(--dim);font-size:15px}
 .vote{display:flex;flex-direction:column;align-items:center}
+.vote output{margin-top:3px;color:var(--dim);font-size:16px;line-height:24px;font-variant-numeric:tabular-nums}.vote .pick[aria-pressed=true]+output{color:var(--green)}.cm .vote small{margin:-4px 0 0;font-size:13px}
 .vs{font:20px/30px var(--serif);margin-top:2px}
 .vs p{margin:0;overflow-wrap:anywhere;text-wrap:balance}
 .cm small{display:block;margin-top:6px;color:var(--dim);font-size:14px}
@@ -490,14 +491,15 @@ const drawAlts = () => {
 };
 const STAR = 'M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z';
 const starred = v => v.reader && polling(day % N);   // which translations have room for a star: readers' ones, while a favorite can still be picked
-const ballot = v => {                     // votes are never shown as numbers, only as the order and the star
-  if (v.mine || !shared()) return [];
+const ballot = v => {                     // the count is there for everyone, all day; none is shown until there is one
+  const n = v.score > 0 && el('output', { 'aria-label': plural(v.score, 'star') }, v.score);
+  if (v.mine || !shared()) return n ? [n, el('small', {}, v.score === 1 ? 'star' : 'stars')] : [];
   const on = pickOf(votes.get(me), poem) === v.id, label = on ? 'Your favorite' : signed() ? 'Pick as your favorite' : 'Sign in to pick a favorite';
-  return el('button', { type: 'button', class: 'pick', id: 'pick-' + v.id, 'aria-pressed': String(on), 'aria-label': label, title: label, onclick: () => on || pick(v.id) }, icon(STAR, '0 0 24 24'));
+  return [el('button', { type: 'button', class: 'pick', id: 'pick-' + v.id, 'aria-pressed': String(on), 'aria-label': label, title: label, onclick: () => on || pick(v.id) }, icon(STAR, '0 0 24 24')), n || null];
 };
 const cardOf = v => el('article', { class: 'cm' + (starred(v) ? '' : ' bare'), id: v.mine ? 'mine' : null },
   starred(v) && el('div', { class: 'vote' }, ballot(v)),
-  el('div', {}, !v.dark && el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when, v.won && el('span', { class: 'won' }, ' · ★ readers’ favorite')),
+  el('div', {}, !v.dark && el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when, v.reader && !starred(v) && v.score > 0 && ' · ' + plural(v.score, 'star'), v.won && el('span', { class: 'won' }, ' · ★ readers’ favorite')),
     el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
     (v.src || v.note) && el('small', {}, v.src || v.note),
     owner && v.reader && !v.mine && el('button', { class: 'quiet strike', type: 'button', onclick: e => sure(e.target, () => strike(v.id, e.target)) }, 'remove')));
