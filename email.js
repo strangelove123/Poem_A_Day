@@ -1,6 +1,6 @@
 /* The daily email: one poem in its own language, and a link to translate it. No English, so there's a reason to press the link.
    Everything is styled in place and laid out as a table, because mail apps ignore most of what a web page can do.
-   No <p>: Buttondown forces every paragraph to 16px. */
+   Latin isn't marked as Latin, because then EB Garamond draws every u as v. */
 const emailFor = (p, date, link) => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const serif = p.cjk ? "'Songti SC','Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK SC',Georgia,serif" : "'EB Garamond','Palatino Linotype',Palatino,Georgia,serif";
@@ -12,7 +12,7 @@ const emailFor = (p, date, link) => {
     html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fdfdfb"><tr><td align="center" style="padding:36px 22px 40px">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0 auto"><tr><td style="text-align:left">
 <div style="margin:0 0 44px;font:16px/1.5 ${sans};color:#77766f">${long}</div>
-<div lang="${lang}" style="margin:0 0 40px">
+<div${lang === 'la' ? '' : ` lang="${lang}"`} style="margin:0 0 40px">
 ${p.lines.map(l => `<div style="margin:0 0 ${p.cjk ? 12 : 8}px;padding-left:22px;text-indent:-22px;font:${p.cjk ? '32px/1.5' : '25px/1.45'} ${serif};${p.cjk ? 'letter-spacing:.14em;' : ''}color:#1d1c1a">${esc(line(l))}</div>`).join('\n')}
 </div>
 <div style="margin:0 0 40px;font:16px/1.5 ${sans};color:#77766f">${esc(p.by)}, ${esc(p.tongue)}</div>

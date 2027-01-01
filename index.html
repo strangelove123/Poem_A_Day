@@ -270,7 +270,7 @@ button{cursor:pointer}
 <style>
 #done{width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:clamp(30px,7vw,52px) clamp(24px,7vw,56px) 24px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto;text-align:center}
 #done::backdrop{background:rgb(0 0 0/.45)}
-#done p{margin:0}#done-day{color:var(--dim);font-size:15px}
+#done p{margin:0}#done-star{margin-bottom:10px!important;font:clamp(24px,6vw,30px)/1.25 var(--serif);color:var(--green)}#done-day{color:var(--dim);font-size:15px}
 #done-lines{margin:26px 0 20px;font:clamp(22px,5vw,27px)/1.5 var(--serif)}#done-lines p{line-height:1.3;text-wrap:balance;overflow-wrap:anywhere}#done-lines p+p{margin-top:.6em}
 #done-by{color:var(--dim)}#done-count{margin-top:26px!important;padding-top:20px;border-top:1px solid var(--rule);font:22px/30px var(--serif);color:var(--green);text-wrap:balance}
 #done[open] .rise{opacity:0;animation:rise .8s ease-out forwards;animation-delay:calc(var(--n)*.4s + .2s)}
@@ -279,6 +279,7 @@ button{cursor:pointer}
 @media(prefers-reduced-motion:reduce){#done[open] .rise{opacity:1}}
 </style>
 <dialog id="done" aria-label="Your finished translation">
+  <p id="done-star" hidden>★ You’re the readers’ favorite</p>
   <p id="done-day"></p>
   <div id="done-lines"></div>
   <p id="done-by"></p>
@@ -430,7 +431,7 @@ const route = () => {
 
 /* ---- everyone's versions ---- */
 const OWNER = 'krZA2hnh3uQehksDxJpt285IAtg1';   // the one account that can take down other people's translations; firestore.rules enforces it
-let db = null, me = null, owner = false, mayWrite = null, phase = 'wait', docs = new Map(), votes = new Map();
+let db = null, me = null, owner = false, mayWrite = null, phase = 'wait', votesIn = false, docs = new Map(), votes = new Map();
 const text = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const clean = (r, p = poem) => r && Array.isArray(r.lines) ? { who: text(r.name, 40).trim() || 'Anonymous', note: text(r.note, 200).trim(), at: Number(r.at) || 0, lines: p.lines.map((_, i) => text(r.lines[i], 400)) } : null;
 /* Readers' translations: each voter picks one favorite per poem, kept as v['pick~' + poem] = the translator's id. Voting runs on the poem's own day
@@ -750,8 +751,8 @@ const connect = async () => {
       if (store.move) await moveIn();
     } catch {}
     await new Promise(ok => {
-      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); takeName(); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); } }, () => { done('off'); ok(); });
-      let first = true; d.collection('votes').onSnapshot(s => { if (first) { first = false; order = {}; } votes = new Map(s.docs.map(x => [x.id, x.data()])); drawOthers(); }, () => {});
+      d.collection('translations').onSnapshot(s => { docs = new Map(s.docs.map(x => [x.id, x.data()])); takeName(); if (s.docs.length || !s.metadata.fromCache) { done('on'); ok(); cheer(); } }, () => { done('off'); ok(); });
+      let first = true; d.collection('votes').onSnapshot(s => { if (first) { first = false; order = {}; } votes = new Map(s.docs.map(x => [x.id, x.data()])); votesIn ||= !s.metadata.fromCache; drawOthers(); cheer(); }, () => {});
     });
   } catch { done('off'); }
 };
@@ -908,9 +909,10 @@ const picture = async v => {
 };
 const send = $('send'); let shot = null;
 const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-const done = $('done');
+const done = $('done'); let doneDay = 0;
 const finish = () => {                    // right after publishing: your translation alone on the page, a line at a time
   const v = versions().find(v => v.mine), lines = v?.lines.filter(s => s.trim()); if (!v || $('daily').hidden || document.querySelector('dialog[open]')) return;
+  doneDay = day; $('done-star').hidden = true;
   const mine = works(me).filter(w => w.pub).length, all = entries(poem).length, rest = all - 1, rise = (n, i) => { n.classList.add('rise'); n.style.setProperty('--n', i); return n; };
   $('done-day').textContent = poem.title + ' · ' + long(day);
   $('done-lines').replaceChildren(...lines.map((s, i) => rise(el('p', {}, s), i)));
@@ -922,7 +924,22 @@ const finish = () => {                    // right after publishing: your transl
 };
 $('done-read').onclick = () => { done.close(); $('peek-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
 $('done-before').onclick = () => { const k = POEMS[(day - 1) % N].key; freed.add(k); peeked.add(k + '~folks'); done.close(); };
-$('done-share').onclick = () => { done.close(); offer(); };
+/* The winner's moment: the first time you come back after one of yours was the readers' favorite. Once for each, and never over something else. */
+const cheer = () => {
+  if (phase !== 'on' || !me || !votesIn || document.querySelector('dialog[open]') || document.activeElement?.matches('input,textarea')) return;
+  const told = store.cheered || [], fresh = wins(me).filter(i => !told.includes(POEMS[i].key)); if (!fresh.length) return;
+  const i = fresh.sort((a, b) => dayOf(b) - dayOf(a))[0], w = winners(i).find(w => w.id === me), lines = w.lines.filter(s => s.trim()), total = wins(me).length;
+  store.cheered = [...told, ...fresh.map(i => POEMS[i].key)]; save();
+  const rise = (n, k) => { n.classList.add('rise'); n.style.setProperty('--n', k); return n; };
+  doneDay = dayOf(i); $('done-star').hidden = false; rise($('done-star'), 0);
+  $('done-day').textContent = POEMS[i].title + ' · ' + long(doneDay);
+  $('done-lines').replaceChildren(...lines.map((s, k) => rise(el('p', {}, s), k + 1)));
+  $('done-by').textContent = 'Translated by ' + w.who; rise($('done-by'), lines.length + 1);
+  $('done-count').textContent = plural(w.n, 'star') + (total > 1 ? '. That’s your ' + nth(total) + ' win.' : '. Your first win.'); rise($('done-count'), lines.length + 2);
+  $('done-read').hidden = $('done-before').hidden = true;
+  shut(); done.showModal(); done.scrollTop = 0;
+};
+$('done-share').onclick = () => { done.close(); if (doneDay !== day || $('daily').hidden) { location.hash = slug(doneDay); route(); } offer(); };
 $('done-shut').onclick = () => done.close();
 done.onclick = e => { if (e.target === done) done.close(); };
 $('lock').lastChild.onclick = () => { freed.add(poem.key); peeked.add(poem.key + '~folks'); delete order.folks; drawOthers(); $('peek-folks').focus({ preventScroll: true }); };
@@ -976,7 +993,7 @@ const letter = $('letter'), greet = () => { shut(); letter.showModal(); letter.s
 $('hello').onclick = greet;
 $('begin').onclick = () => letter.close();
 letter.onclick = e => { if (e.target === letter) letter.close(); };   // a press outside the letter
-letter.onclose = () => { store.met = true; save(); };
+letter.onclose = () => { store.met = true; save(); cheer(); };
 
 /* A new version of the page reloads it for everyone; hand the draft across. */
 const hot = window.claude?.hot;
