@@ -95,7 +95,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 .more:hover,.more[aria-expanded=true]{color:var(--green)}
 .more svg{width:9px;height:10px;transition:transform .15s}.more[aria-expanded=true] svg{transform:rotate(180deg)}
 .alts{grid-column:2/4;list-style:none;margin:6px 0 14px;padding:0 4px;font:19px/27px var(--serif);color:var(--dim)}
-.alts li{padding:2px 0;text-wrap:balance}
+.alts li{padding:2px 0 2px 1.6em;text-indent:-1.6em;text-wrap:pretty}.alts button{min-height:40px;padding:6px 0;color:var(--green);font:15px/24px var(--sans);text-indent:0}.alts button:hover{color:var(--ink)}
 .alts cite{font:13px/1.4 var(--sans);font-style:normal;margin-left:.5em;opacity:.85}
 @media(max-width:760px){
   .row{grid-template-columns:minmax(0,1fr) 40px;--lh:calc(24px*1.45 + 16px);padding:4px 0 12px}.row.cjk{--lh:calc(31px*1.5 + 14px)}
@@ -386,7 +386,7 @@ try { Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } cat
 let saving;
 const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }, 200); };
 
-let poem, day = -1, words = [], open = new Set();
+let poem, day = -1, words = [], open = new Set(), withReaders = new Set();   // open: the lines showing other versions; withReaders: those also showing readers' ones
 const peeked = new Set();   // the poems whose other translations have been asked for; forgotten when the page closes
 const FEW = 5;              // how many readers' translations show before "show all"
 let sortBy = 'top', every = new Set(), order = {};   // order: each list as it stood when it was opened, so nothing jumps while people vote
@@ -440,7 +440,7 @@ const rowEl = (line, i) => {
     put.forEach((s, k) => { const b = lineBox(i + k); b.value = s.slice(0, 400); typed(b, i + k); });
     toLine(i + put.length - 1, true);
   });
-  const more = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', onclick: () => { open.has(i) ? open.delete(i) : open.add(i); drawAlts(); } }, el('span'), icon('M1 4l4 4 4-4', '0 0 10 12'));
+  const more = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', onclick: () => { open.has(i) ? open.delete(i) : open.add(i); withReaders.delete(i); drawAlts(); } }, el('span'), icon('M1 4l4 4 4-4', '0 0 10 12'));
   more.lastChild.setAttribute('fill', 'none'); more.lastChild.setAttribute('stroke', 'currentColor'); more.lastChild.setAttribute('stroke-width', '1.4');
   return el('div', { class: 'row' + (poem.cjk ? ' cjk' : '') }, lineEl(line), t, more, el('ul', { class: 'alts', hidden: true }));
 };
@@ -454,7 +454,7 @@ const unfold = () => { if (opened || store.hinted) return; opened = true; const 
 const knows = () => { $('hint').classList.add('gone'); if (!store.hinted) { store.hinted = true; save(); } };
 const show = d => {
   const t = today();
-  day = d; poem = POEMS[d % N]; words = []; open = new Set(); order = {}; shut();
+  day = d; poem = POEMS[d % N]; words = []; open = new Set(); withReaders = new Set(); order = {}; shut();
   link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t);
     $('date').textContent = long(d);
   $('intro').textContent = poem.intro; $('intro').hidden = !poem.intro;
@@ -522,7 +522,7 @@ const groups = () => {
   return { mine: vs.find(v => v.mine), books: sorted('books', vs.filter(v => !v.reader), -1), folks: sorted('folks', vs.filter(v => v.reader), 1) };
 };
 const drawAlts = () => {
-  const g = groups(), others = seen() ? [...g.books, ...g.folks.filter(v => !v.mine).slice(0, FEW)] : [];
+  const g = groups(), folks = seen() ? g.folks.filter(v => !v.mine).slice(0, FEW) : [], books = seen() ? g.books : [], others = books.length ? books : folks;   // published versions first; readers' only when asked for, or when there is nothing else
   $('all').hidden = !others.length;
   document.querySelectorAll('.row').forEach((row, i) => {
     const on = open.has(i) && others.length > 0, btn = row.querySelector('.more'), ul = row.querySelector('.alts');
@@ -532,7 +532,8 @@ const drawAlts = () => {
     btn.setAttribute('aria-label', (on ? 'Hide' : 'Show') + ' other versions of line ' + (i + 1));
     btn.title = btn.getAttribute('aria-label');
     ul.hidden = !on;
-    ul.replaceChildren(...on ? others.map(v => el('li', {}, v.lines[i].trim() ? v.lines[i] : el('i', {}, 'leaves this line out'), el('cite', {}, v.dark ? '' : v.short + ', ' + v.when))) : []);
+    const more = on && books.length && folks.length, all = more && withReaders.has(i);
+    ul.replaceChildren(...on ? (all ? [...books, ...folks] : others).map(v => el('li', {}, v.lines[i].trim() ? v.lines[i] : el('i', {}, 'leaves this line out'), el('cite', {}, v.dark ? '' : v.short + ', ' + v.when))) : [], ...more ? [el('li', {}, el('button', { class: 'quiet', type: 'button', 'aria-expanded': String(!!all), onclick: () => { all ? withReaders.delete(i) : withReaders.add(i); drawAlts(); document.querySelectorAll('.row')[i].querySelector('.alts button')?.focus({ preventScroll: true }); } }, all ? 'hide readers’ translations' : 'show readers’ translations'))] : []);
   });
   const every = others.length > 0 && open.size === poem.lines.length;
   $('all').setAttribute('aria-pressed', every); $('all').textContent = every ? 'hide other versions' : 'compare line by line';
@@ -945,10 +946,10 @@ const spread = () => {
 };
 const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); spread(); };
 $('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); }; cribOn();
-$('see').onclick = () => { seen() ? peeked.delete(poem.key) : peeked.add(poem.key); order = {}; every.delete(poem.key); open = new Set(); drawOthers(); };
+$('see').onclick = () => { seen() ? peeked.delete(poem.key) : peeked.add(poem.key); order = {}; every.delete(poem.key); open = new Set(); withReaders = new Set(); drawOthers(); };
 for (const x of $('sort').children) x.onclick = () => { sortBy = x.dataset.by; delete order.folks; drawOthers(); };
 $('rest').onclick = () => { const more = !every.has(poem.key); more ? every.add(poem.key) : every.delete(poem.key); drawOthers(); if (!more) $('head-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
-$('all').onclick = () => { open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
+$('all').onclick = () => { withReaders = new Set(); open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
 $('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
 $('name').value = store.name;
 $('name').oninput = e => { store.name = e.target.value; save(); };
