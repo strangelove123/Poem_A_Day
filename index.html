@@ -121,7 +121,6 @@ button{cursor:pointer}
 .strike{margin:4px 0 0 -10px;font-size:14px}.strike[data-sure]{color:#b3402e}
 .sort{display:flex;align-items:center;gap:4px;margin:12px 0 -8px -10px;color:var(--dim);font-size:15px}.sort button{min-height:40px;padding:6px 10px}
 .rest{margin-top:26px;min-height:44px;padding-inline:0!important;color:var(--green)!important;font-size:16px!important}
-#ask{margin:0;color:var(--dim);font-size:16px}
 .cm{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:20px;align-items:start}.cm header a:hover{color:var(--green)}
 .cm header{color:var(--dim);font-size:15px}
 .vote{display:flex;flex-direction:column;align-items:center}
@@ -142,26 +141,17 @@ button{cursor:pointer}
 .pick:hover{color:var(--green);border-color:var(--green)}
 .pick[aria-pressed=true]{color:var(--green);border-color:var(--green);background:var(--tint)}.pick[aria-pressed=true] svg{fill:currentColor}
 .pick.pop svg{animation:pop .45s ease-out}@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.3)}100%{transform:none}}
-.vote .pick+output{line-height:30px;margin-top:4px}
-.won{display:block;color:var(--green);font-weight:500}
-#poll{margin:18px 0 0;color:var(--dim);text-wrap:pretty}
+.cm.bare{display:block}
+.won{color:var(--green);font-weight:500}
 #lock{margin-top:34px;padding:20px 0;border-block:1px solid var(--rule)}
 #lock p{margin:0;font:22px/30px var(--serif);text-wrap:balance}#lock .quiet{padding-inline:0;min-height:44px}
-#round{max-width:620px;margin:clamp(48px,9vh,90px) auto 0;display:grid;gap:30px}#round+#translations{margin-top:clamp(40px,8vh,80px)}
-#round a.ballot{display:block;padding:16px 20px;border:1px solid var(--rule);border-radius:6px}#round a.ballot:hover{border-color:var(--green)}
-#round .ballot b{display:block;font:400 22px/30px var(--serif);color:var(--green)}#round .ballot span{color:var(--dim)}
-.crown h2{margin:0 0 8px;font:500 16px/1.4 var(--sans);color:var(--green)}.crown h2 a{color:var(--dim);font-weight:400}.crown h2 a:hover,.crown small a:hover{color:var(--green)}
-.crown .vs{font-size:22px;line-height:32px}.crown small{display:block;margin-top:6px;color:var(--dim);font-size:15px}.crown .crown+.crown{margin-top:20px}
 </style>
-<section id="round" aria-label="Voting" hidden></section>
 <section id="translations">
-  <p id="ask" hidden>Vote for the published translations you like best.</p>
   <div class="group" id="books"><button class="peek" id="peek-books" type="button" aria-expanded="false" aria-controls="list-books">Published translations<span></span></button>
     <div class="list" id="list-books"></div></div>
   <div id="lock" hidden><p></p><button class="quiet" type="button">just show me</button></div>
   <div class="group" id="folks"><button class="peek" id="peek-folks" type="button" aria-expanded="false" aria-controls="list-folks">Readers’ translations<span></span></button>
-    <div class="sort" id="sort" role="group" aria-label="Order of readers’ translations" hidden><button class="quiet" data-by="top" type="button">most votes</button><button class="quiet" data-by="new" type="button">newest</button></div>
-    <p id="poll" role="status" hidden></p>
+    <div class="sort" id="sort" role="group" aria-label="Order of readers’ translations" hidden><button class="quiet" data-by="top" type="button">favorites</button><button class="quiet" data-by="new" type="button">newest</button></div>
     <div class="list" id="list-folks"></div>
     <button class="quiet rest" id="rest" type="button" hidden></button></div>
   <p id="readers" hidden></p>
@@ -289,6 +279,7 @@ button{cursor:pointer}
 #done-lines{margin:26px 0 20px;font:clamp(22px,5vw,27px)/1.5 var(--serif)}#done-lines p{line-height:1.3;text-wrap:balance;overflow-wrap:anywhere}#done-lines p+p{margin-top:.6em}
 #done-by{color:var(--dim)}#done-count{margin-top:26px!important;padding-top:20px;border-top:1px solid var(--rule);font:22px/30px var(--serif);color:var(--green);text-wrap:balance}
 #done[open] .rise{opacity:0;animation:rise .8s ease-out forwards;animation-delay:calc(var(--n)*.4s + .2s)}
+#done-before{display:inline-block;margin-top:14px;padding:10px 0;color:var(--dim)}#done-before:hover{color:var(--green)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#done[open] .rise{opacity:1}}
 </style>
@@ -298,6 +289,7 @@ button{cursor:pointer}
   <p id="done-by"></p>
   <p id="done-count"></p>
   <div class="ways"><button id="done-read" type="button"></button><button id="done-share" type="button">share</button><button id="done-shut" type="button">close</button></div>
+  <a id="done-before" hidden>See what others made of yesterday’s poem</a>
 </dialog>
 <dialog id="send" aria-label="Share your translation">
   <img id="pic" width="1080" height="1350" alt="">
@@ -450,7 +442,7 @@ const voteKey = id => poem.key + '~' + id;
 const oneVote = (d, id) => Math.sign(Number(d?.v?.[voteKey(id)]) || 0);
 const score = id => [...votes.values()].reduce((n, d) => n + oneVote(d, id), 0);
 /* Readers' translations: each voter picks one favorite per poem, kept as v['pick~' + poem] = the translator's id. Voting runs on the poem's own day
-   and the next; who wrote what, and the votes, stay hidden until you pick. The morning after, the one with the most picks is the readers' favorite. */
+   and the next; who wrote what stays hidden until you pick. Nothing on the page talks about voting; it opens and ends by itself. The morning after, the one with the most picks is the readers' favorite. */
 const pickKey = p => 'pick~' + p.key;
 const pickOf = (d, p) => {                // before picks there were up and down votes: an old "up" counts as the pick, if there is no newer one
   const v = d?.v || {}, to = v[pickKey(p)]; if (typeof to === 'string') return to;
@@ -465,7 +457,7 @@ const winners = i => {                    // needs a real choice: two translatio
 };
 const wins = id => POEMS.map((_, i) => i).filter(i => winners(i).some(w => w.id === id));
 const blind = () => polling(day % N) && entries(poem).length > 1 && !pickOf(votes.get(me), poem);
-const jumble = id => { let h = 7; for (const c of id + me + poem.key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };   // while names are hidden the order is different for everyone, so no one is always first
+const jumble = id => { let h = 7; for (const c of id + me + poem.key) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; };   // while names are hidden the order is different for everyone, so no one is always first
 const freed = new Set();                  // poems whose readers' translations were asked for before publishing
 const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 const shared = () => db && me && mayWrite !== false;
@@ -508,39 +500,21 @@ const drawAlts = () => {
 };
 const STAR = 'M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z';
 const ballot = v => {                     // what stands beside a translation: a star to pick it, or the arrows for published ones
-  const count = [el('output', {}, String(v.score).replace('-', '−')), el('small', {}, Math.abs(v.score) === 1 ? 'vote' : 'votes')];
-  if (v.reader) {
-    if (v.mine || !polling(day % N) || !shared()) return v.mine && blind() ? [] : count;
-    const on = pickOf(votes.get(me), poem) === v.id, label = on ? 'Your favorite' : signed() ? 'Pick this one' : 'Sign in to pick this one';
-    return [el('button', { type: 'button', class: 'pick', id: 'pick-' + v.id, 'aria-pressed': String(on), 'aria-label': label, title: label, onclick: () => on || pick(v.id) }, icon(STAR, '0 0 24 24')), v.dark ? null : count];
+  if (v.reader) {                         // votes are never shown as numbers, only as the order and the star
+    if (v.mine || !polling(day % N) || !shared()) return [];
+    const on = pickOf(votes.get(me), poem) === v.id, label = on ? 'Your favorite' : signed() ? 'Pick as your favorite' : 'Sign in to pick a favorite';
+    return [el('button', { type: 'button', class: 'pick', id: 'pick-' + v.id, 'aria-pressed': String(on), 'aria-label': label, title: label, onclick: () => on || pick(v.id) }, icon(STAR, '0 0 24 24'))];
   }
   const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared();
   const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? 'Voting isn’t available to you here' : signed() ? label : 'Sign in to vote', 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my ? 0 : dir) }, icon(d, '0 0 22 16'));
-  return [arrow(1, 'M11 1l10 14H1z', 'Vote up'), count[0], arrow(-1, 'M11 15L1 1h20z', 'Vote down')];
+  return [arrow(1, 'M11 1l10 14H1z', 'Vote up'), el('output', {}, String(v.score).replace('-', '−')), arrow(-1, 'M11 15L1 1h20z', 'Vote down')];
 };
-const cardOf = v => el('article', { class: 'cm', id: v.mine ? 'mine' : null },
-  el('div', { class: 'vote' }, ballot(v)),
-  el('div', {}, v.won && el('span', { class: 'won' }, '★ Readers’ favorite'),
-    !v.dark && el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
+const cardOf = v => el('article', { class: 'cm' + (v.reader && !polling(day % N) ? ' bare' : ''), id: v.mine ? 'mine' : null },
+  !(v.reader && !polling(day % N)) && el('div', { class: 'vote' }, ballot(v)),
+  el('div', {}, !v.dark && el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when, v.won && el('span', { class: 'won' }, ' · ★ readers’ favorite')),
     el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
     (v.src || v.note) && el('small', {}, v.src || v.note),
     owner && v.reader && !v.mine && el('button', { class: 'quiet strike', type: 'button', onclick: e => sure(e.target, () => strike(v.id, e.target)) }, 'remove')));
-/* On today's page: yesterday's vote while it is still open, and the favorite of the day before. */
-const drawRound = () => {
-  const t = today(), out = [];
-  if (day === t && phase === 'on') {
-    const go = d => () => { const k = POEMS[d % N].key; freed.add(k); peeked.add(k + '~folks'); };
-    if (t > 0) {
-      const p = POEMS[(t - 1) % N], all = entries(p), mine = pickOf(votes.get(me), p);
-      if (all.length > 1 && all.some(id => id !== me)) out.push(el('a', { class: 'ballot', href: slug(t - 1), onclick: go(t - 1) },
-        el('b', {}, mine ? 'You’ve picked yesterday’s favorite' : 'Pick yesterday’s favorite'), el('span', {}, mine ? 'The winner appears here tomorrow.' : 'Read ' + all.length + ' translations of ' + p.title + '. Voting closes tonight.')));
-    }
-    const w = t > 1 ? winners((t - 2) % N) : [];
-    if (w.length) out.push(el('div', { class: 'crown' }, el('h2', {}, w.some(x => x.id === me) ? '★ You’re the readers’ favorite' : '★ Readers’ favorite', el('a', { href: slug(t - 2), onclick: go(t - 2) }, ' · ' + POEMS[(t - 2) % N].title)),
-      w.slice(0, 3).map(x => el('div', { class: 'crown' }, el('div', { class: 'vs' }, x.lines.filter(s => s.trim()).map(s => el('p', {}, s))), el('small', {}, 'Translated by ', el('a', { href: '#by-' + x.id }, x.who), ' · ' + plural(x.n, 'vote'))))));
-  }
-  $('round').replaceChildren(...out); $('round').hidden = !out.length;
-};
 const drawOthers = () => {
   const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
   const few = all ? folks : folks.slice(0, FEW); if (mine && !few.includes(mine)) few.unshift(mine);   // your own is never lost in the crowd
@@ -548,20 +522,17 @@ const drawOthers = () => {
   const others = folks.filter(v => !v.mine).length, locked = phase === 'on' && !mine && !freed.has(poem.key), dark = blind();
   const a = head('books', books.length), b = head('folks', n) && !locked;
   $('lock').hidden = !locked; $('lock').firstChild.textContent = !others ? 'Be the first to translate this.' : (others === 1 ? 'One person has' : others + ' people have') + ' translated this. Publish yours to read ' + (others === 1 ? 'it.' : 'them.'); $('lock').lastChild.hidden = !others;
-  const poll = b && others && shared() && polling(day % N), until = today() > dayOf(day % N) ? 'tonight' : 'tomorrow night';
-  $('poll').hidden = !poll; $('poll').textContent = !poll ? '' : dark ? 'Pick your favorite. You’ll see who wrote each one, and the votes, once you do. Voting closes ' + until + '.' : pickOf(votes.get(me), poem) ? 'You’ve picked. You can change your mind until voting closes ' + until + '.' : 'Voting closes ' + until + '.';
   $('books').hidden = !books.length; $('folks').hidden = !n || locked;
   $('list-books').replaceChildren(...a ? books.map(cardOf) : []);
   $('list-folks').replaceChildren(...b ? few.map(cardOf) : []);
   $('sort').hidden = !(b && n > 1) || dark; for (const x of $('sort').children) x.setAttribute('aria-pressed', x.dataset.by === sortBy);
   $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + n;
-  $('ask').hidden = !a || !shared();
   if (/^(up|down|pick)-/.test(at)) $(at)?.focus({ preventScroll: true });
   $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
   $('readers').hidden = !$('readers').textContent;
   $('post').textContent = mine ? 'update' : 'publish';
   $('down').hidden = $('share').hidden = !mine;
-  drawAlts(); drawRound(); drawPerson();
+  drawAlts(); drawPerson();
 };
 
 /* ---- publishing and voting: each person writes one document of their own ---- */
@@ -617,7 +588,7 @@ let queue = Promise.resolve();
 const member = async () => {              // voting takes an account, so that each person has one vote; firestore.rules enforces it
   if (signed()) return true;
   await signIn(); if (signed()) return true;
-  if (note) { $('post-head').textContent = 'Sign in to vote'; $('post-note').textContent = note; $('post-box').showModal(); } return false;
+  if (note) { $('post-head').textContent = 'Sign in to choose a favorite'; $('post-note').textContent = note; $('post-box').showModal(); } return false;
 };
 const vote = async (id, n) => { if (shared() && await member()) cast(voteKey(id), n); };   // each press moves the score by one: with a vote already given, either arrow takes it back
 const pick = async id => {
@@ -631,7 +602,7 @@ const cast = (key, n) => {
     try {
       const s = await db.doc('votes/' + me).get();
       await db.doc('votes/' + me).set({ v: put(s.exists ? s.data().v : {}, n) });
-    } catch { votes.set(me, { v: put(votes.get(me)?.v, was) }); drawOthers(); $('post-head').textContent = 'Your vote didn’t go through'; $('post-note').textContent = 'Please try again in a minute.'; if (!document.querySelector('dialog[open]')) $('post-box').showModal(); }
+    } catch { votes.set(me, { v: put(votes.get(me)?.v, was) }); drawOthers(); $('post-head').textContent = 'That didn’t go through'; $('post-note').textContent = 'Please try again in a minute.'; if (!document.querySelector('dialog[open]')) $('post-box').showModal(); }
   });
 };
 /* ---- accounts: everyone starts with an anonymous id; signing in with Google keeps that id, or moves its work to the account they already had ---- */
@@ -956,9 +927,11 @@ const finish = () => {                    // right after publishing: your transl
   $('done-by').textContent = 'Translated by ' + v.who; rise($('done-by'), lines.length);
   $('done-count').textContent = (mine === 1 ? 'Your first poem. ' : 'Your ' + nth(mine) + ' poem. ') + (rest ? 'You’re the ' + nth(all) + ' person to translate this one.' : 'You’re the first person to translate this one.'); rise($('done-count'), lines.length + 1);
   $('done-read').hidden = !rest; $('done-read').textContent = rest === 1 ? 'read the other one' : 'read the other ' + rest;
+  const y = day - 1; $('done-before').hidden = !(day === today() && y >= 0 && entries(POEMS[y % N]).some(id => id !== me)); if (y >= 0) $('done-before').href = slug(y);
   shut(); done.showModal(); done.scrollTop = 0;
 };
 $('done-read').onclick = () => { done.close(); $('peek-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
+$('done-before').onclick = () => { const k = POEMS[(day - 1) % N].key; freed.add(k); peeked.add(k + '~folks'); done.close(); };
 $('done-share').onclick = () => { done.close(); offer(); };
 $('done-shut').onclick = () => done.close();
 done.onclick = e => { if (e.target === done) done.close(); };
