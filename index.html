@@ -137,13 +137,31 @@ button{cursor:pointer}
 .cm small{display:block;margin-top:6px;color:var(--dim);font-size:14px}
 .cm small button{border:0;background:none;padding:4px;color:var(--green);font-size:14px}
 #readers{color:var(--dim);font-size:14px;margin:18px 0 0}
+.pick{width:52px;height:52px;border:1px solid var(--rule);border-radius:50%;background:none;color:var(--dim);display:grid;place-items:center}
+.pick svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.pick:hover{color:var(--green);border-color:var(--green)}
+.pick[aria-pressed=true]{color:var(--green);border-color:var(--green);background:var(--tint)}.pick[aria-pressed=true] svg{fill:currentColor}
+.pick.pop svg{animation:pop .45s ease-out}@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.3)}100%{transform:none}}
+.vote .pick+output{line-height:30px;margin-top:4px}
+.won{display:block;color:var(--green);font-weight:500}
+#poll{margin:18px 0 0;color:var(--dim);text-wrap:pretty}
+#lock{margin-top:34px;padding:20px 0;border-block:1px solid var(--rule)}
+#lock p{margin:0;font:22px/30px var(--serif);text-wrap:balance}#lock .quiet{padding-inline:0;min-height:44px}
+#round{max-width:620px;margin:clamp(48px,9vh,90px) auto 0;display:grid;gap:30px}#round+#translations{margin-top:clamp(40px,8vh,80px)}
+#round a.ballot{display:block;padding:16px 20px;border:1px solid var(--rule);border-radius:6px}#round a.ballot:hover{border-color:var(--green)}
+#round .ballot b{display:block;font:400 22px/30px var(--serif);color:var(--green)}#round .ballot span{color:var(--dim)}
+.crown h2{margin:0 0 8px;font:500 16px/1.4 var(--sans);color:var(--green)}.crown h2 a{color:var(--dim);font-weight:400}.crown h2 a:hover,.crown small a:hover{color:var(--green)}
+.crown .vs{font-size:22px;line-height:32px}.crown small{display:block;margin-top:6px;color:var(--dim);font-size:15px}.crown .crown+.crown{margin-top:20px}
 </style>
+<section id="round" aria-label="Voting" hidden></section>
 <section id="translations">
-  <p id="ask" hidden>Vote for the translations you like best.</p>
+  <p id="ask" hidden>Vote for the published translations you like best.</p>
   <div class="group" id="books"><button class="peek" id="peek-books" type="button" aria-expanded="false" aria-controls="list-books">Published translations<span></span></button>
     <div class="list" id="list-books"></div></div>
+  <div id="lock" hidden><p></p><button class="quiet" type="button">just show me</button></div>
   <div class="group" id="folks"><button class="peek" id="peek-folks" type="button" aria-expanded="false" aria-controls="list-folks">Readers’ translations<span></span></button>
     <div class="sort" id="sort" role="group" aria-label="Order of readers’ translations" hidden><button class="quiet" data-by="top" type="button">most votes</button><button class="quiet" data-by="new" type="button">newest</button></div>
+    <p id="poll" role="status" hidden></p>
     <div class="list" id="list-folks"></div>
     <button class="quiet rest" id="rest" type="button" hidden></button></div>
   <p id="readers" hidden></p>
@@ -167,6 +185,14 @@ button{cursor:pointer}
 .folk{list-style:none;margin:10px 0 0;padding:0}
 .folk a{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rule)}
 .folk a:hover{color:var(--green)}.folk span:first-child{overflow-wrap:anywhere}.folk span+span{flex:none;color:var(--dim)}
+.cal{display:flex;flex-wrap:wrap;gap:28px 44px;margin:26px 0 20px}
+.cal section{width:266px}.cal h3{margin:0 0 8px;font:400 15px/1.4 var(--sans);color:var(--dim)}
+.cal div{display:grid;grid-template-columns:repeat(7,32px);gap:7px}
+.cal div>*{display:grid;place-items:center;height:32px;border:1px solid var(--rule);border-radius:4px;font-size:13px;color:var(--dim)}
+.cal a:hover{border-color:var(--green);color:var(--green)}.cal .ahead{border-color:transparent;opacity:.45}
+.cal .full{background:var(--green);border-color:var(--green);color:var(--bg)}.cal .full:hover{color:var(--bg);opacity:.85}
+.cal .best{font-size:17px}.cal .now{border-color:var(--green)}
+#person .tally{margin-top:36px;color:var(--ink);font:22px/30px var(--serif)}#person .won{color:var(--green)}
 </style>
 <section id="person" hidden></section>
 
@@ -249,7 +275,6 @@ button{cursor:pointer}
 .ways{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 .ways>*{min-height:44px;padding:9px 14px;border:1px solid var(--rule);border-radius:4px;background:none;font-size:16px;line-height:24px}
 .ways>*:hover{color:var(--green);border-color:var(--green)}
-#fresh{margin:0 0 14px;text-wrap:balance;text-align:center;font-size:17px}
 #sent{margin:8px 0 0;min-height:21px;text-align:center;color:var(--dim);font-size:14px}
 </style>
 <dialog id="post-box" aria-labelledby="post-head">
@@ -257,8 +282,24 @@ button{cursor:pointer}
   <p id="post-note"></p>
   <button id="post-shut" type="button">close</button>
 </dialog>
+<style>
+#done{width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 32px);padding:clamp(30px,7vw,52px) clamp(24px,7vw,56px) 24px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto;text-align:center}
+#done::backdrop{background:rgb(0 0 0/.45)}
+#done p{margin:0}#done-day{color:var(--dim);font-size:15px}
+#done-lines{margin:26px 0 20px;font:clamp(22px,5vw,27px)/1.5 var(--serif)}#done-lines p{line-height:1.3;text-wrap:balance;overflow-wrap:anywhere}#done-lines p+p{margin-top:.6em}
+#done-by{color:var(--dim)}#done-count{margin-top:26px!important;padding-top:20px;border-top:1px solid var(--rule);font:22px/30px var(--serif);color:var(--green);text-wrap:balance}
+#done[open] .rise{opacity:0;animation:rise .8s ease-out forwards;animation-delay:calc(var(--n)*.4s + .2s)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#done[open] .rise{opacity:1}}
+</style>
+<dialog id="done" aria-label="Your finished translation">
+  <p id="done-day"></p>
+  <div id="done-lines"></div>
+  <p id="done-by"></p>
+  <p id="done-count"></p>
+  <div class="ways"><button id="done-read" type="button"></button><button id="done-share" type="button">share</button><button id="done-shut" type="button">close</button></div>
+</dialog>
 <dialog id="send" aria-label="Share your translation">
-  <p id="fresh" hidden>Published. Here’s a picture to share.</p>
   <img id="pic" width="1080" height="1350" alt="">
   <div class="ways"><button id="give" type="button" hidden>share</button><button id="copypic" type="button" hidden>copy picture</button><a id="keep" download="my-translation.png">save picture</a><button id="linkit" type="button">copy link</button><button id="nosend" type="button">close</button></div>
   <p id="sent" role="status"></p>
@@ -408,6 +449,25 @@ const clean = (r, p = poem) => r && Array.isArray(r.lines) ? { who: text(r.name,
 const voteKey = id => poem.key + '~' + id;
 const oneVote = (d, id) => Math.sign(Number(d?.v?.[voteKey(id)]) || 0);
 const score = id => [...votes.values()].reduce((n, d) => n + oneVote(d, id), 0);
+/* Readers' translations: each voter picks one favorite per poem, kept as v['pick~' + poem] = the translator's id. Voting runs on the poem's own day
+   and the next; who wrote what, and the votes, stay hidden until you pick. The morning after, the one with the most picks is the readers' favorite. */
+const pickKey = p => 'pick~' + p.key;
+const pickOf = (d, p) => {                // before picks there were up and down votes: an old "up" counts as the pick, if there is no newer one
+  const v = d?.v || {}, to = v[pickKey(p)]; if (typeof to === 'string') return to;
+  const old = Object.keys(v).find(k => v[k] > 0 && k.startsWith(p.key + '~') && docs.has(k.slice(p.key.length + 1))); return old ? old.slice(p.key.length + 1) : null;
+};
+const picks = p => { const n = new Map(); for (const [who, d] of votes) { const to = pickOf(d, p); if (to && to !== who && clean(docs.get(to)?.[p.key], p)) n.set(to, (n.get(to) || 0) + 1); } return n; };
+const entries = p => [...docs].filter(([, d]) => clean(d?.[p.key], p)).map(([id]) => id);
+const polling = i => today() <= dayOf(i) + 1;
+const winners = i => {                    // needs a real choice: two translations or more. A tie has more than one winner
+  const p = POEMS[i]; if (i > today() || polling(i) || entries(p).length < 2) return [];
+  const n = picks(p), most = Math.max(0, ...n.values()); return most ? [...n].filter(([, x]) => x === most).map(([id]) => ({ id, n: most, ...clean(docs.get(id)[p.key], p) })) : [];
+};
+const wins = id => POEMS.map((_, i) => i).filter(i => winners(i).some(w => w.id === id));
+const blind = () => polling(day % N) && entries(poem).length > 1 && !pickOf(votes.get(me), poem);
+const jumble = id => { let h = 7; for (const c of id + me + poem.key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };   // while names are hidden the order is different for everyone, so no one is always first
+const freed = new Set();                  // poems whose readers' translations were asked for before publishing
+const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 const shared = () => db && me && mayWrite !== false;
 
 const versions = () => {
@@ -421,16 +481,17 @@ const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? 'just now'
 
 const seen = g => peeked.has(poem.key + '~' + g);
 const groups = () => {
-  const vs = versions(); for (const v of vs) v.score = score(v.id);
+  const vs = versions(); const n = picks(poem), dark = blind(), won = winners(day % N).map(w => w.id);
+  for (const v of vs) { v.score = v.reader ? n.get(v.id) || 0 : score(v.id); v.dark = dark && v.reader && !v.mine; v.won = won.includes(v.id); }
   const sorted = (g, list, tie) => {      // most votes first; readers' can also go newest first
-    const rank = (a, b) => g === 'folks' && sortBy === 'new' ? b.t - a.t : b.score - a.score || tie * (b.t - a.t);
+    const rank = (a, b) => g === 'folks' && dark ? jumble(a.id) - jumble(b.id) : g === 'folks' && sortBy === 'new' ? b.t - a.t : b.score - a.score || tie * (b.t - a.t);
     if (!order[g] && seen(g)) order[g] = new Map([...list].sort(rank).map((v, i) => [v.id, i]));
     const o = order[g]; return list.sort((a, b) => o ? (o.get(a.id) ?? 1e9) - (o.get(b.id) ?? 1e9) || a.t - b.t : rank(a, b));
   };
   return { mine: vs.find(v => v.mine), books: sorted('books', vs.filter(v => !v.reader), -1), folks: sorted('folks', vs.filter(v => v.reader), 1) };
 };
 const drawAlts = () => {
-  const g = groups(), others = [...seen('books') ? g.books : [], ...seen('folks') ? g.folks.filter(v => !v.mine).slice(0, FEW) : []];
+  const g = groups(), others = [...seen('books') ? g.books : [], ...!$('folks').hidden && seen('folks') ? g.folks.filter(v => !v.mine).slice(0, FEW) : []];
   $('all').hidden = !others.length;
   document.querySelectorAll('.row').forEach((row, i) => {
     const on = open.has(i) && others.length > 0, btn = row.querySelector('.more'), ul = row.querySelector('.alts');
@@ -440,39 +501,67 @@ const drawAlts = () => {
     btn.setAttribute('aria-label', (on ? 'Hide' : 'Show') + ' other versions of line ' + (i + 1));
     btn.title = btn.getAttribute('aria-label');
     ul.hidden = !on;
-    ul.replaceChildren(...on ? others.map(v => el('li', {}, v.lines[i].trim() ? v.lines[i] : el('i', {}, 'leaves this line out'), el('cite', {}, v.short + ', ' + v.when))) : []);
+    ul.replaceChildren(...on ? others.map(v => el('li', {}, v.lines[i].trim() ? v.lines[i] : el('i', {}, 'leaves this line out'), el('cite', {}, v.dark ? '' : v.short + ', ' + v.when))) : []);
   });
   const every = others.length > 0 && open.size === poem.lines.length;
   $('all').setAttribute('aria-pressed', every); $('all').textContent = every ? 'hide other versions' : 'compare line by line';
 };
-const cardOf = v => {
-  const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared() || v.mine;
-  const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? 'Voting isn’t available to you here' : label, 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my ? 0 : dir) }, icon(d, '0 0 22 16'));
-  const total = el('output', {}, String(v.score).replace('-', '−'));
-  return el('article', { class: 'cm', id: v.mine ? 'mine' : null },
-    el('div', { class: 'vote' }, v.mine ? [total, el('small', {}, Math.abs(v.score) === 1 ? 'vote' : 'votes')] : [arrow(1, 'M11 1l10 14H1z', 'Vote up'), total, arrow(-1, 'M11 15L1 1h20z', 'Vote down')]),
-    el('div', {}, el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
-      el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
-      (v.src || v.note) && el('small', {}, v.src || v.note),
-      owner && v.reader && !v.mine && el('button', { class: 'quiet strike', type: 'button', onclick: e => sure(e.target, () => strike(v.id, e.target)) }, 'remove')));
+const STAR = 'M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z';
+const ballot = v => {                     // what stands beside a translation: a star to pick it, or the arrows for published ones
+  const count = [el('output', {}, String(v.score).replace('-', '−')), el('small', {}, Math.abs(v.score) === 1 ? 'vote' : 'votes')];
+  if (v.reader) {
+    if (v.mine || !polling(day % N) || !shared()) return v.mine && blind() ? [] : count;
+    const on = pickOf(votes.get(me), poem) === v.id, label = on ? 'Your favorite' : signed() ? 'Pick this one' : 'Sign in to pick this one';
+    return [el('button', { type: 'button', class: 'pick', id: 'pick-' + v.id, 'aria-pressed': String(on), 'aria-label': label, title: label, onclick: () => on || pick(v.id) }, icon(STAR, '0 0 24 24')), v.dark ? null : count];
+  }
+  const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared();
+  const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? 'Voting isn’t available to you here' : signed() ? label : 'Sign in to vote', 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my ? 0 : dir) }, icon(d, '0 0 22 16'));
+  return [arrow(1, 'M11 1l10 14H1z', 'Vote up'), count[0], arrow(-1, 'M11 15L1 1h20z', 'Vote down')];
+};
+const cardOf = v => el('article', { class: 'cm', id: v.mine ? 'mine' : null },
+  el('div', { class: 'vote' }, ballot(v)),
+  el('div', {}, v.won && el('span', { class: 'won' }, '★ Readers’ favorite'),
+    !v.dark && el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when),
+    el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
+    (v.src || v.note) && el('small', {}, v.src || v.note),
+    owner && v.reader && !v.mine && el('button', { class: 'quiet strike', type: 'button', onclick: e => sure(e.target, () => strike(v.id, e.target)) }, 'remove')));
+/* On today's page: yesterday's vote while it is still open, and the favorite of the day before. */
+const drawRound = () => {
+  const t = today(), out = [];
+  if (day === t && phase === 'on') {
+    const go = d => () => { const k = POEMS[d % N].key; freed.add(k); peeked.add(k + '~folks'); };
+    if (t > 0) {
+      const p = POEMS[(t - 1) % N], all = entries(p), mine = pickOf(votes.get(me), p);
+      if (all.length > 1 && all.some(id => id !== me)) out.push(el('a', { class: 'ballot', href: slug(t - 1), onclick: go(t - 1) },
+        el('b', {}, mine ? 'You’ve picked yesterday’s favorite' : 'Pick yesterday’s favorite'), el('span', {}, mine ? 'The winner appears here tomorrow.' : 'Read ' + all.length + ' translations of ' + p.title + '. Voting closes tonight.')));
+    }
+    const w = t > 1 ? winners((t - 2) % N) : [];
+    if (w.length) out.push(el('div', { class: 'crown' }, el('h2', {}, w.some(x => x.id === me) ? '★ You’re the readers’ favorite' : '★ Readers’ favorite', el('a', { href: slug(t - 2), onclick: go(t - 2) }, ' · ' + POEMS[(t - 2) % N].title)),
+      w.slice(0, 3).map(x => el('div', { class: 'crown' }, el('div', { class: 'vs' }, x.lines.filter(s => s.trim()).map(s => el('p', {}, s))), el('small', {}, 'Translated by ', el('a', { href: '#by-' + x.id }, x.who), ' · ' + plural(x.n, 'vote'))))));
+  }
+  $('round').replaceChildren(...out); $('round').hidden = !out.length;
 };
 const drawOthers = () => {
   const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
   const few = all ? folks : folks.slice(0, FEW); if (mine && !few.includes(mine)) few.unshift(mine);   // your own is never lost in the crowd
   const head = (g, count) => { const b = $('peek-' + g), on = seen(g) && count > 0; b.setAttribute('aria-expanded', on); b.disabled = !count; b.lastChild.textContent = !count ? '' : on ? 'hide' : 'show ' + count; return on; };
-  const a = head('books', books.length), b = head('folks', n);
-  $('books').hidden = !books.length; $('folks').hidden = !n;
+  const others = folks.filter(v => !v.mine).length, locked = phase === 'on' && !mine && !freed.has(poem.key), dark = blind();
+  const a = head('books', books.length), b = head('folks', n) && !locked;
+  $('lock').hidden = !locked; $('lock').firstChild.textContent = !others ? 'Be the first to translate this.' : (others === 1 ? 'One person has' : others + ' people have') + ' translated this. Publish yours to read ' + (others === 1 ? 'it.' : 'them.'); $('lock').lastChild.hidden = !others;
+  const poll = b && others && shared() && polling(day % N), until = today() > dayOf(day % N) ? 'tonight' : 'tomorrow night';
+  $('poll').hidden = !poll; $('poll').textContent = !poll ? '' : dark ? 'Pick your favorite. You’ll see who wrote each one, and the votes, once you do. Voting closes ' + until + '.' : pickOf(votes.get(me), poem) ? 'You’ve picked. You can change your mind until voting closes ' + until + '.' : 'Voting closes ' + until + '.';
+  $('books').hidden = !books.length; $('folks').hidden = !n || locked;
   $('list-books').replaceChildren(...a ? books.map(cardOf) : []);
   $('list-folks').replaceChildren(...b ? few.map(cardOf) : []);
-  $('sort').hidden = !(b && n > 1); for (const x of $('sort').children) x.setAttribute('aria-pressed', x.dataset.by === sortBy);
+  $('sort').hidden = !(b && n > 1) || dark; for (const x of $('sort').children) x.setAttribute('aria-pressed', x.dataset.by === sortBy);
   $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + n;
-  $('ask').hidden = !(a || b && folks.some(v => !v.mine)) || !shared();
-  if (/^(up|down)-/.test(at)) $(at)?.focus({ preventScroll: true });
+  $('ask').hidden = !a || !shared();
+  if (/^(up|down|pick)-/.test(at)) $(at)?.focus({ preventScroll: true });
   $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
   $('readers').hidden = !$('readers').textContent;
   $('post').textContent = mine ? 'update' : 'publish';
   $('down').hidden = $('share').hidden = !mine;
-  drawAlts(); drawPerson();
+  drawAlts(); drawRound(); drawPerson();
 };
 
 /* ---- publishing and voting: each person writes one document of their own ---- */
@@ -492,12 +581,12 @@ const publish = async () => {
     try {
       const doc = await mineNow(me), first = !doc[p.key]; doc[p.key] = rec; named(doc, rec.name); store.named = rec.name;
       await db.doc('translations/' + me).set(doc);
-      docs.set(me, doc); delete store.kept[p.key]; delete order.folks; save();
+      docs.set(me, doc); delete store.kept[p.key]; delete order.folks; save(); if (first) peeked.add(p.key + '~folks');
       if (p === poem) drawOthers();
       say('Published. It’s with the readers’ translations below.');
-      $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
+      if (!first) $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
       if (p === poem) askMail();
-      if (first && p === poem) offer(true);   // the first time only, so correcting a line doesn't bring it up again
+      if (first && p === poem) finish();   // the first time only, so correcting a line doesn't bring it up again
     } catch (e) {
       if (e?.code === 'permission-denied') { mayWrite = false; keepHere(rec); say('Publishing isn’t available right now. Your version is kept in this browser, and Copy will let you send it.'); }
       else if (e?.code === 'resource-exhausted') say('This site has reached its limit for today. Your draft is safe in this browser. Try again tomorrow.');
@@ -525,15 +614,24 @@ const remove = async id => {
   } catch { say('That didn’t go through. Try again in a minute.'); return false; }
 };
 let queue = Promise.resolve();
-const vote = (id, n) => {                // each press moves the score by one: with a vote already given, either arrow takes it back
-  if (!shared()) return;
-  const key = voteKey(id), put = (v, x) => { v = { ...v }; x ? v[key] = x : delete v[key]; return v; }, was = votes.get(me)?.v?.[key] || 0;
+const member = async () => {              // voting takes an account, so that each person has one vote; firestore.rules enforces it
+  if (signed()) return true;
+  await signIn(); if (signed()) return true;
+  if (note) { $('post-head').textContent = 'Sign in to vote'; $('post-note').textContent = note; $('post-box').showModal(); } return false;
+};
+const vote = async (id, n) => { if (shared() && await member()) cast(voteKey(id), n); };   // each press moves the score by one: with a vote already given, either arrow takes it back
+const pick = async id => {
+  const p = poem; if (!shared() || !await member() || id === me) return;
+  cast(pickKey(p), id); $('pick-' + id)?.classList.add('pop');
+};
+const cast = (key, n) => {
+  const put = (v, x) => { v = { ...v }; x ? v[key] = x : delete v[key]; return v; }, was = votes.get(me)?.v?.[key] || 0;
   votes.set(me, { v: put(votes.get(me)?.v, n) }); drawOthers();   // shown at once, saved right after
   queue = queue.then(async () => {
     try {
       const s = await db.doc('votes/' + me).get();
       await db.doc('votes/' + me).set({ v: put(s.exists ? s.data().v : {}, n) });
-    } catch (e) { if (e?.code === 'permission-denied') mayWrite = false; votes.set(me, { v: put(votes.get(me)?.v, was) }); drawOthers(); }
+    } catch { votes.set(me, { v: put(votes.get(me)?.v, was) }); drawOthers(); $('post-head').textContent = 'Your vote didn’t go through'; $('post-note').textContent = 'Please try again in a minute.'; if (!document.querySelector('dialog[open]')) $('post-box').showModal(); }
   });
 };
 /* ---- accounts: everyone starts with an anonymous id; signing in with Google keeps that id, or moves its work to the account they already had ---- */
@@ -545,8 +643,9 @@ const moveIn = async () => {            // work carried over from an anonymous i
   const m = store.move; if (!m || !me) return;
   const old = await mineNow(me), doc = { ...m.doc, ...old }, name = old._name || m.doc?._name; if (name) named(doc, name);
   if (Object.keys(doc).length) await db.doc('translations/' + me).set(doc);
+  if (!signed()) { store.move = m.v && Object.keys(m.v).length ? { v: m.v } : undefined; return keep(); }   // votes wait until there is an account to hold them
   const s = await db.doc('votes/' + me).get(), v = { ...m.v, ...(s.exists ? s.data().v : {}) };
-  for (const k in v) if (k.endsWith('~' + me)) delete v[k];
+  for (const k in v) if (k.endsWith('~' + me) || v[k] === me) delete v[k];
   if (Object.keys(v).length) await db.doc('votes/' + me).set({ v });
   delete store.move; keep();
 };
@@ -575,6 +674,7 @@ const signIn = async () => {
         setUser((await auth.signInWithCredential(e.credential)).user);
       } finally { await moveIn(); }     // if signing in failed, this puts everything back where it was
     }
+    await user.getIdToken(true);        // the database learns straight away that this is now an account
   } catch (e) {
     note = /popup-closed|cancelled-popup|user-cancelled/.test(e?.code) ? '' : e?.code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'
       : /operation-not-allowed|unauthorized-domain/.test(e?.code) ? 'Accounts aren’t switched on here yet.' : 'That didn’t go through. Try again in a minute.';
@@ -590,6 +690,21 @@ const works = id => POEMS.map((p, i) => {
   if (!mine && i > today()) return null;   // a poem that has not opened yet stays out of sight
   return pub ? { p, i, ...pub, pub: true } : here ? { p, i, ...here } : null;
 }).filter(Boolean).sort((a, b) => b.at - a.at);
+const calendar = () => {
+  const t = today(), full = new Set(works('me').filter(w => w.pub || store.kept[w.p.key]).map(w => w.i)), best = new Set(me ? wins(me) : []), months = [];
+  for (let d = t; d >= 0; d = Math.round((new Date(dateOf(d).getFullYear(), dateOf(d).getMonth(), 0) - dateOf(0)) / 864e5)) months.push(new Date(dateOf(d).getFullYear(), dateOf(d).getMonth(), 1));
+  const n = [...Array(t + 1).keys()].filter(d => full.has(d % N)).length;
+  return [el('p', { class: 'tally' }, n ? 'You’ve translated ' + n + ' of ' + plural(t + 1, 'poem') + ' so far.' : plural(t + 1, 'poem') + ' so far. Each one you translate fills in its day.'),
+    best.size > 0 && el('p', {}, '★ Readers’ favorite ' + (best.size === 1 ? 'once' : best.size + ' times')),
+    el('div', { class: 'cal' }, months.map(m => { const y = m.getFullYear(), k = m.getMonth();
+      return el('section', {}, el('h3', {}, m.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })), el('div', {}, Array.from({ length: new Date(y, k + 1, 0).getDate() }, (_, x) => {
+        const d = Math.round((new Date(y, k, x + 1) - dateOf(0)) / 864e5); if (d < 0) return null;
+        const first = d === 0 || x === 0 ? 'grid-column-start:' + (new Date(y, k, x + 1).getDay() + 1) : null;
+        if (d > t) return el('span', { class: 'ahead', style: first, 'aria-hidden': 'true' }, x + 1);
+        const on = full.has(d % N), top = best.has(d % N) && d === dayOf(d % N), what = long(d) + ': ' + POEMS[d % N].title + (top ? ', readers’ favorite' : on ? ', translated' : ', not translated yet');
+        return el('a', { href: slug(d), style: first, class: [on && 'full', top && 'best', d === t && 'now'].filter(Boolean).join(' ') || null, title: what, 'aria-label': what }, top ? '★' : x + 1);
+      }))); }))];
+};
 const nameOf = id => text(docs.get(id)?._name, 40).trim() || works(id).find(w => w.pub && w.who !== 'Anonymous')?.who || 'Anonymous';
 const workEl = w => el('article', { class: 'tr' },
   el('h3', {}, w.i <= today() ? el('a', { href: slug(dayOf(w.i)) }, w.p.title) : w.p.title),
@@ -645,13 +760,15 @@ const drawPerson = () => {
     own && !wait && shared() && el('p', {}, 'Use any name you like. ' + (signed() ? 'Your Google name is never shown.' : '')),
     offer && tick,
     own && note && el('p', { role: 'status' }, note),
-    !list.length && el('p', {}, wait ? 'Connecting…' : own ? 'Nothing here yet. What you write will show up here.' : 'Nothing published here.'),
+    own && !wait && calendar(),
+    !own && !wait && wins(id).length > 0 && el('p', { class: 'won' }, '★ Readers’ favorite ' + (wins(id).length === 1 ? 'once' : wins(id).length + ' times')),
+    !list.length && el('p', {}, wait ? 'Connecting…' : own ? 'What you write will show up here.' : 'Nothing published here.'),
     list.map(workEl),
     own && el('h2', {}, 'Other translators'),
     own && !folk.length && el('p', {}, wait ? 'Connecting…' : phase === 'slow' ? 'Still connecting…' : phase === 'on' ? 'Nobody else has published yet.' : 'Other translators can’t be reached right now.'),
     folk.length > 0 && el('ul', { class: 'folk' }, folk.map(f => el('li', {}, el('a', { href: '#by-' + f.k }, el('span', {}, f.who), el('span', {}, f.n + (f.n === 1 ? ' poem' : ' poems')))))),
     !own && el('p', {}, el('a', { class: 'quiet', href: '#me' }, '‹ all translators')),
-  ].flat().filter(Boolean));
+  ].flat(2).filter(Boolean));
   if (typing && offer) tickBox.focus();
   if (at !== null) { $('uname')?.focus(); $('uname')?.setSelectionRange(at, at); }
 };
@@ -829,20 +946,36 @@ const picture = async v => {
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/png'));
 };
 const send = $('send'); let shot = null;
-const offer = async fresh => {            // fresh: it came up by itself, right after publishing
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const done = $('done');
+const finish = () => {                    // right after publishing: your translation alone on the page, a line at a time
+  const v = versions().find(v => v.mine), lines = v?.lines.filter(s => s.trim()); if (!v || $('daily').hidden || document.querySelector('dialog[open]')) return;
+  const mine = works(me).filter(w => w.pub).length, all = entries(poem).length, rest = all - 1, rise = (n, i) => { n.classList.add('rise'); n.style.setProperty('--n', i); return n; };
+  $('done-day').textContent = poem.title + ' · ' + long(day);
+  $('done-lines').replaceChildren(...lines.map((s, i) => rise(el('p', {}, s), i)));
+  $('done-by').textContent = 'Translated by ' + v.who; rise($('done-by'), lines.length);
+  $('done-count').textContent = (mine === 1 ? 'Your first poem. ' : 'Your ' + nth(mine) + ' poem. ') + (rest ? 'You’re the ' + nth(all) + ' person to translate this one.' : 'You’re the first person to translate this one.'); rise($('done-count'), lines.length + 1);
+  $('done-read').hidden = !rest; $('done-read').textContent = rest === 1 ? 'read the other one' : 'read the other ' + rest;
+  shut(); done.showModal(); done.scrollTop = 0;
+};
+$('done-read').onclick = () => { done.close(); $('peek-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
+$('done-share').onclick = () => { done.close(); offer(); };
+$('done-shut').onclick = () => done.close();
+done.onclick = e => { if (e.target === done) done.close(); };
+$('lock').lastChild.onclick = () => { freed.add(poem.key); peeked.add(poem.key + '~folks'); delete order.folks; drawOthers(); $('peek-folks').focus({ preventScroll: true }); };
+const offer = async () => {
   const p = poem, v = versions().find(v => v.mine); if (!v) return;
   try {
     const file = new File([await picture(v)], 'my-translation.png', { type: 'image/png' });
     if (p !== poem || $('daily').hidden || document.querySelector('dialog[open]')) return;   // they have moved on
-    $('fresh').hidden = !fresh;
     if (shot) URL.revokeObjectURL(shot.url);
     shot = { file, url: URL.createObjectURL(file), link: SITE + slug(day) };
     $('pic').src = $('keep').href = shot.url; $('pic').alt = poem.title + ', beside your translation: ' + v.lines.filter(Boolean).join(' / ');
     $('give').hidden = !navigator.canShare?.({ files: [file] }); $('copypic').hidden = !(window.ClipboardItem && navigator.clipboard?.write); $('sent').textContent = '';
     shut(); send.showModal();
-  } catch { if (!fresh) say('The picture couldn’t be made. Try again in a minute.'); }
+  } catch { say('The picture couldn’t be made. Try again in a minute.'); }
 };
-$('share').onclick = () => offer(false);
+$('share').onclick = offer;
 /* Only the picture is sent: with a link beside it, some apps paste a second image. The address is on the picture. */
 $('give').onclick = async () => { try { await navigator.share({ files: [shot.file] }); } catch (e) { if (e?.name !== 'AbortError') $('sent').textContent = 'That didn’t go through. You can save the picture instead.'; } };
 $('copypic').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shot.file })]); $('sent').textContent = 'Picture copied.'; } catch { $('sent').textContent = 'Copying isn’t allowed here. You can save the picture instead.'; } };
