@@ -266,21 +266,26 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 }
 </style>
 <style>
-#letter{width:min(600px,calc(100vw - 28px));max-height:calc(100dvh - 40px);padding:0;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px rgb(0 0 0/.2);overflow-y:auto;overscroll-behavior:contain}
-#letter::backdrop{background:rgb(0 0 0/.35)}
-.page{padding:clamp(26px,6vw,48px) clamp(22px,7vw,56px) 26px;font:20px/1.5 var(--serif);outline:0}
+/* A note card lying on the day's poem, which fades back into the page behind it. */
+#letter{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid light-dark(#d3d2cb,#45463f);border-radius:0;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+#letter::backdrop{background:light-dark(rgb(253 253 251/.68),rgb(21 22 20/.6))}
+.page{padding:clamp(26px,5vh,42px) clamp(24px,7vw,58px) 0;font:18.5px/1.5 var(--serif);outline:0}
 .page p{margin:0 0 .9em;text-wrap:pretty}
-.signed{display:block;width:78px;height:auto;margin:22px 0 0;fill:currentColor}
-.page figure{margin:30px 0 0;padding-top:26px;border-top:1px solid var(--rule)}
-.page blockquote{margin:0;font-size:18px;line-height:1.5;font-style:italic}
+#letter-title svg{display:block;width:190px;height:auto;margin:0 0 28px;fill:currentColor;stroke:currentColor;stroke-width:4.5;stroke-linejoin:round;overflow:visible}
+.signed{display:block;width:78px;height:auto;margin:20px 0 0;fill:currentColor}
+.page figure{margin:28px 0 0}
+.page blockquote{margin:0;font-size:16.5px;line-height:1.5;font-style:italic}
 .page blockquote span{display:block;padding-left:1.2em;text-indent:-1.2em}
-.page figcaption{margin-top:14px;color:var(--dim);font:14px/1.5 var(--sans);text-wrap:pretty}
-.go-on{position:sticky;bottom:0;padding:12px;background:var(--bg);border-top:1px solid var(--rule);text-align:center}
-.go-on button{min-height:44px;padding:8px 24px;border:1px solid var(--green);border-radius:4px;background:none;color:var(--green);font-size:17px}
-.go-on button:hover{background:var(--tint)}
+.page figcaption{margin-top:10px;color:var(--dim);font:13px/1.5 var(--sans);text-wrap:pretty}
+.go-on{position:sticky;bottom:0;margin-top:10px;padding:4px clamp(24px,7vw,58px) 16px;background:var(--bg)}
+.go-on button{min-height:44px;padding:8px 0;border:0;background:none;color:var(--green);font:italic 20px/1.4 var(--serif)}
+.go-on button:hover{color:var(--ink)}
+@media(min-width:721px){body:has(#letter[open]) #title{visibility:hidden}}   /* the title is on the card itself, so it isn't there twice */
+@media(max-width:720px){#letter{margin:auto auto 16px;max-height:calc(100dvh - 130px)}#letter-title{display:none}.page{padding-top:20px;font-size:18px;line-height:1.45}.signed{margin-top:14px}.go-on{padding-bottom:8px;border-top:1px solid var(--rule)}}   /* on a phone the card lies just below the page's own title */
 </style>
 <dialog id="letter" aria-label="Welcome">
   <div class="page" tabindex="-1" autofocus>
+    <div id="letter-title" aria-hidden="true"></div>
     <p>Welcome to Language At Its Dawn. Each day I will post a short poem in its original language.</p>
     <p>Your task will be to translate each poem. I encourage you to take as broad or as narrow an approach to translation as you like. As a starting point, you can see the meaning and grammatical form of each word, and compare with translations that have already been published.</p>
     <p>Translating poetry, especially from a language you do not know, can be daunting. It takes patience and creativity, but it is deeply satisfying. I hope you will spend some time each day with these poems and (if you choose) share what you’ve made.</p>
@@ -1150,6 +1155,7 @@ if (MAIL) {
 /* The welcome letter: comes up by itself on a first visit, and from "about" after that. */
 let stay = false;   // someone new who followed a link to an older poem gets that poem, not today's
 const letter = $('letter'), linked = () => !$('daily').hidden && day !== today(), greet = e => { stay = !e && linked(); $('begin').textContent = stay ? 'See the poem' : 'See today’s poem'; shut(); letter.showModal(); letter.scrollTop = 0; };
+$('letter-title').append($('title').querySelector('svg').cloneNode(true));
 $('hello').onclick = greet;
 $('begin').onclick = () => { letter.close(); if (!stay && ($('daily').hidden || day !== today())) location.hash = '#today'; };
 letter.onclick = e => { if (e.target === letter) letter.close(); };   // a press outside the letter
