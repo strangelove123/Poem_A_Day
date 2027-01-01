@@ -62,9 +62,11 @@ button{cursor:pointer}
 @media(max-width:640px){.g{font-size:11px;line-height:11px}}
 #crib{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font-size:17px}
 #crib{justify-self:start}#crib:hover,#crib[aria-pressed=true]{color:var(--green)}
-#hint{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:0 auto 22px;padding:4px 4px 4px 18px;border-radius:6px;background:var(--tint);font-size:17px;line-height:1.4}#hint[hidden]{display:none}
-#hint p{margin:0;padding:8px 0;text-wrap:pretty}#hint button{flex:none;width:44px;height:44px;font-size:20px;line-height:1}
+#hint{align-items:end;margin:6px 0 2px;color:var(--green);font:italic 19px/25px var(--serif)}#hint[hidden]{display:none}
+#hint p{margin:0;padding-left:2px}#hint p+p{padding-left:4px}#hint svg{width:22px;height:25px;margin:0 0 -13px 7px;vertical-align:baseline;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+#hint button{align-self:center;width:40px;height:44px;padding:0;color:var(--dim);font:20px/1 var(--sans)}
 #hint .finger{display:none}@media(hover:none){#hint .mouse{display:none}#hint .finger{display:inline}}
+@media(max-width:760px){#hint{align-items:center;gap:0 6px;margin-bottom:8px}#hint p{padding:0}#hint p:first-child svg{display:none}#hint p:first-child::after{content:"."}#hint{display:block;position:relative;padding-right:44px}#hint p{display:inline}#hint button{position:absolute;right:-8px;top:-6px}}
 .by{margin:0;color:var(--dim);font-size:15px;text-wrap:balance}
 .intro{margin:4px 0 0;max-width:46ch;color:var(--dim);font-size:15px;text-wrap:pretty}
 </style>
@@ -74,8 +76,8 @@ button{cursor:pointer}
   <a id="next" href="#today" aria-label="The day after">›</a>
 </nav>
 <section id="poem" aria-label="The poem">
-  <div id="hint" hidden><p><span class="mouse">Hover over</span><span class="finger">Tap</span> a word to see its definition. Then write your own translation, line by line.</p><button class="quiet" id="hint-shut" type="button" aria-label="Close this hint">×</button></div>
   <div class="heads"><button id="crib" type="button" aria-pressed="false">word for word</button><button class="quiet" id="all" type="button" aria-pressed="false" hidden>compare line by line</button></div>
+  <div class="heads" id="hint" hidden><p><span class="mouse">Hover over</span><span class="finger">Tap</span> a word to see its definition<svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 3c11 1 17 8 16 23M12.5 20.5 19 27l5-7.5"/></svg></p><p><span class="then">Then write</span> your own translation<svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 3c11 1 17 8 16 23M12.5 20.5 19 27l5-7.5"/></svg></p><button class="quiet" id="hint-shut" type="button" aria-label="Close this hint">×</button></div>
   <div id="lines"></div>
 </section>
 
