@@ -1,9 +1,9 @@
 /* The mail helper. It runs on Cloudflare, because sending needs a secret key and a web page can't keep one.
    1. Someone signs up on the site: it emails them a link.        2. They press the link: it adds them to the list, kept by Resend.
    Someone signed in with Google has a checkbox instead: Google has already checked the address, so it goes straight on or off the list.
-   3. Each morning at 7 in New York: it sends the day's poem, read from feed.xml, to everyone on the list. Resend handles unsubscribing.
+   3. Each morning at 7 in New York: it sends the day's poem, read from mail/emails.txt on the site, to everyone on the list. Resend handles unsubscribing.
    Settings, kept in Cloudflare and never here: RESEND_KEY (from Resend) and SECRET (any long random text; it signs the links).
-   Schedule, in UTC: 0,20,40 11,12 * * *     Several tries, so one bad moment doesn't cost a day; a poem already sent isn't sent again. */
+   Schedule, in UTC: 0,20,40 11-23 * * *     It keeps trying until the evening, so one bad moment doesn't cost a day; a poem already sent isn't sent again. */
 const SITE = 'https://poetrytranslationproject.com', FROM = 'Poetry Translation Project <poem@poetrytranslationproject.com>', LIST = 'Daily poem';
 const WEEK = 7 * 864e5, enc = new TextEncoder();
 
@@ -67,19 +67,26 @@ const reader = async pass => {
 const isOn = async (env, email) => { const r = await api(env, 'GET', '/contacts/' + encodeURIComponent(email)); return r.status === 404 ? false : !need(r, 'contact').unsubscribed; };
 const turnOff = async (env, email) => { const r = await api(env, 'PATCH', '/contacts/' + encodeURIComponent(email), { unsubscribed: true }); if (r.status !== 404) need(r, 'turn off'); };
 
-const ny = (now, o) => new Date(now).toLocaleString('en-US', { timeZone: 'America/New_York', ...o });
+/* Today in New York: the day's name, which poem it is, and its address on the site. */
+const today = now => {
+  const part = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }).formatToParts(now).map(p => [p.type, +p.value]));
+  const utc = Date.UTC(part.year, part.month - 1, part.day), slug = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'][part.month - 1] + '-' + part.day + '-' + part.year;
+  return { utc, hour: part.hour, name: 'poem ' + slug, link: SITE + '/#' + slug, long: new Date(utc).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) };
+};
+const poemFor = async day => {
+  const r = await fetch(SITE + '/mail/emails.txt?x=' + day.utc); if (!r.ok) throw new Error('emails.txt: ' + r.status);
+  const rows = (await r.text()).trim().split('\n'), { start, poems } = JSON.parse(rows[0]), n = Math.round((day.utc - Date.UTC(...start)) / 864e5);
+  if (!(poems > 0) || rows.length !== poems + 1 || n < 0) throw new Error('emails.txt is incomplete');
+  const m = JSON.parse(rows[1 + n % poems]);
+  return { subject: m.subject, html: m.html.replace('{{DATE}}', day.long).replace('{{LINK}}', day.link) };
+};
+const sentAlready = async (env, day) => (need(await api(env, 'GET', '/broadcasts?limit=100'), 'past poems').data || []).find(b => b.name === day.name);
 const daily = async (env, now) => {
-  if (+ny(now, { hour: 'numeric', hourCycle: 'h23' }) !== 7) return 'not 7 yet';   // two UTC hours are listed: one is 7 in summer, the other in winter
-  const slug = '#' + ny(now, { month: 'short', day: 'numeric', year: 'numeric' }).toLowerCase().replace(/[ ,]+/g, '-'), name = 'poem ' + slug.slice(1);
-  const r = await fetch(SITE + '/feed.xml?x=' + now); if (!r.ok) throw new Error('feed: ' + r.status);
-  const xml = await r.text(), pick = re => (xml.match(re) || [])[1];
-  if (pick(/<guid[^>]*>([^<]*)<\/guid>/) !== SITE + '/' + slug) throw new Error('feed.xml is not today’s poem yet');
-  const html = pick(/<content:encoded><!\[CDATA\[([\s\S]*?)\]\]>/), subject = pick(/<item><title>([^<]*)</).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-  if (!html) throw new Error('feed.xml has no poem');
-  const past = need(await api(env, 'GET', '/broadcasts?limit=100'), 'past poems').data || [];
-  if (past.some(b => b.name === name)) return 'already sent';
-  need(await api(env, 'POST', '/broadcasts', { segment_id: await listId(env), from: FROM, subject, name, html: html + foot, send: true }), 'daily poem');
-  return 'sent ' + name;
+  const day = today(now); if (day.hour < 7) return 'not 7 yet';
+  if (await sentAlready(env, day)) return 'already sent';
+  const m = await poemFor(day);
+  need(await api(env, 'POST', '/broadcasts', { segment_id: await listId(env), from: FROM, subject: m.subject, name: day.name, html: m.html + foot, send: true }), 'daily poem');
+  return 'sent ' + day.name;
 };
 
 export default {
@@ -89,7 +96,11 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: head });
     if (req.method !== 'POST' || req.headers.get('Origin') !== SITE) return say(403, false);
     try {
-      const { email, token, idToken, want } = await req.json();
+      const { email, token, idToken, want, check } = await req.json();
+      if (check) {                                                                 // has today's poem gone out? It says only that, and what the poem is
+        const day = today(Date.now()), b = await sentAlready(env, day), m = await poemFor(day);
+        return new Response(JSON.stringify({ ok: true, day: day.name, poem: m.subject, sent: b ? b.status : false }), { headers: { ...head, 'Content-Type': 'application/json' } });
+      }
       if (idToken) {                                                               // the checkbox: want is true, false, or left out to ask how it stands
         const who = await reader(idToken); if (!who) return say(401, false);
         if (want === true) await confirm(env, who); else if (want === false) await turnOff(env, who);
