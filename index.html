@@ -124,13 +124,6 @@ button{cursor:pointer}
 .cm{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:20px;align-items:start}.cm header a:hover{color:var(--green)}
 .cm header{color:var(--dim);font-size:15px}
 .vote{display:flex;flex-direction:column;align-items:center}
-.vote button{width:52px;height:44px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--dim);display:grid;place-items:center}
-.vote button:hover{color:var(--green);border-color:var(--green)}
-.vote button[aria-pressed=true]{color:var(--green);border-color:var(--green);background:var(--tint)}
-.vote button:disabled{opacity:.35;cursor:default;color:var(--dim);border-color:var(--rule);background:none}
-.vote svg{width:22px;height:16px}
-.vote output{font-size:22px;line-height:36px;font-weight:500;font-variant-numeric:tabular-nums}
-.vote small{margin:-6px 0 0!important;font-size:13px}
 .vs{font:20px/30px var(--serif);margin-top:2px}
 .vs p{margin:0;overflow-wrap:anywhere;text-wrap:balance}
 .cm small{display:block;margin-top:6px;color:var(--dim);font-size:14px}
@@ -438,9 +431,6 @@ const OWNER = 'krZA2hnh3uQehksDxJpt285IAtg1';   // the one account that can take
 let db = null, me = null, owner = false, mayWrite = null, phase = 'wait', docs = new Map(), votes = new Map();
 const text = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const clean = (r, p = poem) => r && Array.isArray(r.lines) ? { who: text(r.name, 40).trim() || 'Anonymous', note: text(r.note, 200).trim(), at: Number(r.at) || 0, lines: p.lines.map((_, i) => text(r.lines[i], 400)) } : null;
-const voteKey = id => poem.key + '~' + id;
-const oneVote = (d, id) => Math.sign(Number(d?.v?.[voteKey(id)]) || 0);
-const score = id => [...votes.values()].reduce((n, d) => n + oneVote(d, id), 0);
 /* Readers' translations: each voter picks one favorite per poem, kept as v['pick~' + poem] = the translator's id. Voting runs on the poem's own day
    and the next; who wrote what stays hidden until you pick. Nothing on the page talks about voting; it opens and ends by itself. The morning after, the one with the most picks is the readers' favorite. */
 const pickKey = p => 'pick~' + p.key;
@@ -474,8 +464,8 @@ const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? 'just now'
 const seen = g => peeked.has(poem.key + '~' + g);
 const groups = () => {
   const vs = versions(); const n = picks(poem), dark = blind(), won = winners(day % N).map(w => w.id);
-  for (const v of vs) { v.score = v.reader ? n.get(v.id) || 0 : score(v.id); v.dark = dark && v.reader && !v.mine; v.won = won.includes(v.id); }
-  const sorted = (g, list, tie) => {      // most votes first; readers' can also go newest first
+  for (const v of vs) { v.score = n.get(v.id) || 0; v.dark = dark && v.reader && !v.mine; v.won = won.includes(v.id); }
+  const sorted = (g, list, tie) => {      // readers': favorites first, or newest first; published ones: oldest first
     const rank = (a, b) => g === 'folks' && dark ? jumble(a.id) - jumble(b.id) : g === 'folks' && sortBy === 'new' ? b.t - a.t : b.score - a.score || tie * (b.t - a.t);
     if (!order[g] && seen(g)) order[g] = new Map([...list].sort(rank).map((v, i) => [v.id, i]));
     const o = order[g]; return list.sort((a, b) => o ? (o.get(a.id) ?? 1e9) - (o.get(b.id) ?? 1e9) || a.t - b.t : rank(a, b));
@@ -499,18 +489,14 @@ const drawAlts = () => {
   $('all').setAttribute('aria-pressed', every); $('all').textContent = every ? 'hide other versions' : 'compare line by line';
 };
 const STAR = 'M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z';
-const ballot = v => {                     // what stands beside a translation: a star to pick it, or the arrows for published ones
-  if (v.reader) {                         // votes are never shown as numbers, only as the order and the star
-    if (v.mine || !polling(day % N) || !shared()) return [];
-    const on = pickOf(votes.get(me), poem) === v.id, label = on ? 'Your favorite' : signed() ? 'Pick as your favorite' : 'Sign in to pick a favorite';
-    return [el('button', { type: 'button', class: 'pick', id: 'pick-' + v.id, 'aria-pressed': String(on), 'aria-label': label, title: label, onclick: () => on || pick(v.id) }, icon(STAR, '0 0 24 24'))];
-  }
-  const my = me ? oneVote(votes.get(me), v.id) : 0, off = !shared();
-  const arrow = (dir, d, label) => el('button', { type: 'button', id: (dir > 0 ? 'up-' : 'down-') + v.id, 'aria-label': label, title: off ? 'Voting isn’t available to you here' : signed() ? label : 'Sign in to vote', 'aria-pressed': String(my === dir), disabled: off, onclick: () => vote(v.id, my ? 0 : dir) }, icon(d, '0 0 22 16'));
-  return [arrow(1, 'M11 1l10 14H1z', 'Vote up'), el('output', {}, String(v.score).replace('-', '−')), arrow(-1, 'M11 15L1 1h20z', 'Vote down')];
+const starred = v => v.reader && polling(day % N);   // which translations have room for a star: readers' ones, while a favorite can still be picked
+const ballot = v => {                     // votes are never shown as numbers, only as the order and the star
+  if (v.mine || !shared()) return [];
+  const on = pickOf(votes.get(me), poem) === v.id, label = on ? 'Your favorite' : signed() ? 'Pick as your favorite' : 'Sign in to pick a favorite';
+  return el('button', { type: 'button', class: 'pick', id: 'pick-' + v.id, 'aria-pressed': String(on), 'aria-label': label, title: label, onclick: () => on || pick(v.id) }, icon(STAR, '0 0 24 24'));
 };
-const cardOf = v => el('article', { class: 'cm' + (v.reader && !polling(day % N) ? ' bare' : ''), id: v.mine ? 'mine' : null },
-  !(v.reader && !polling(day % N)) && el('div', { class: 'vote' }, ballot(v)),
+const cardOf = v => el('article', { class: 'cm' + (starred(v) ? '' : ' bare'), id: v.mine ? 'mine' : null },
+  starred(v) && el('div', { class: 'vote' }, ballot(v)),
   el('div', {}, !v.dark && el('header', {}, v.mine ? (v.here ? 'You, in this browser only' : 'You') : v.reader ? el('a', { href: '#by-' + v.id }, v.who) : v.who, ', ' + v.when, v.won && el('span', { class: 'won' }, ' · ★ readers’ favorite')),
     el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
     (v.src || v.note) && el('small', {}, v.src || v.note),
@@ -527,7 +513,7 @@ const drawOthers = () => {
   $('list-folks').replaceChildren(...b ? few.map(cardOf) : []);
   $('sort').hidden = !(b && n > 1) || dark; for (const x of $('sort').children) x.setAttribute('aria-pressed', x.dataset.by === sortBy);
   $('rest').hidden = !b || n <= FEW; $('rest').textContent = all ? 'show fewer' : 'show all ' + n;
-  if (/^(up|down|pick)-/.test(at)) $(at)?.focus({ preventScroll: true });
+  if (/^pick-/.test(at)) $(at)?.focus({ preventScroll: true });
   $('readers').textContent = phase === 'slow' ? 'Readers’ versions can’t be reached yet.' : '';
   $('readers').hidden = !$('readers').textContent;
   $('post').textContent = mine ? 'update' : 'publish';
@@ -590,7 +576,6 @@ const member = async () => {              // voting takes an account, so that ea
   await signIn(); if (signed()) return true;
   if (note) { $('post-head').textContent = 'Sign in to choose a favorite'; $('post-note').textContent = note; $('post-box').showModal(); } return false;
 };
-const vote = async (id, n) => { if (shared() && await member()) cast(voteKey(id), n); };   // each press moves the score by one: with a vote already given, either arrow takes it back
 const pick = async id => {
   const p = poem; if (!shared() || !await member() || id === me) return;
   cast(pickKey(p), id); $('pick-' + id)?.classList.add('pop');
