@@ -216,10 +216,10 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 .cal{display:flex;flex-wrap:wrap;gap:28px 44px;margin:26px 0 20px}
 .cal section{width:266px}.cal h3{margin:0 0 8px;font:400 15px/1.4 var(--sans);color:var(--dim)}
 .cal div{display:grid;grid-template-columns:repeat(7,32px);gap:7px}
-.cal div>*{display:grid;place-items:center;height:32px;border:1px solid var(--rule);border-radius:4px;font-size:13px;color:var(--dim)}
-.cal a:hover{border-color:var(--green);color:var(--green)}.cal .ahead{border-color:transparent;opacity:.45}
-.cal .full{background:var(--green);border-color:var(--green);color:var(--bg)}.cal .full:hover{color:var(--bg);opacity:.85}
-.cal .best{font-size:17px}.cal .now{border-color:var(--green)}
+.cal div>*{position:relative;display:grid;place-items:center;height:32px;font-size:15px;color:var(--dim)}
+.cal svg{position:absolute;left:-2px;top:-2px;width:36px;height:36px;fill:var(--ink);pointer-events:none}
+.cal .ahead{opacity:.45}.cal .full{color:var(--ink)}.cal .now{color:var(--green);font-weight:500}.cal a:hover{color:var(--green)}.cal a:hover svg{fill:var(--green)}
+.cal .best{font-size:17px;color:var(--green)}
 #person .tally{margin-top:36px;color:var(--ink);font:22px/30px var(--serif)}#person .won{color:var(--green)}
 </style>
 <section id="person" hidden></section>
@@ -795,6 +795,14 @@ const works = id => POEMS.map((p, i) => {
   if (!mine && i > today()) return null;   // a poem that has not opened yet stays out of sight
   return pub ? { p, i, ...pub, pub: true } : here ? { p, i, ...here } : null;
 }).filter(Boolean).sort((a, b) => b.at - a.at);
+/* A day you've translated is circled in pen: three circles drawn by hand, each turned a little differently from day to day. */
+const RINGS = [
+  ['11 -171 146 178', 'M94 -168Q100 -169 106 -168Q111 -168 113 -166Q115 -164 115 -162Q115 -160 113 -161Q111 -162 105 -162Q99 -162 93 -160Q87 -158 81 -154Q76 -151 63 -139Q51 -128 47 -123Q43 -118 39 -111Q35 -104 29 -87Q23 -70 22 -62Q20 -55 21 -48Q21 -41 22 -35Q23 -29 29 -21Q36 -13 43 -9Q51 -6 56 -4Q60 -4 71 -4Q83 -4 94 -7Q106 -10 114 -14Q121 -17 128 -22Q134 -26 135 -28Q136 -31 138 -32Q139 -33 142 -39Q144 -45 145 -51Q146 -58 147 -66Q147 -74 146 -82Q146 -89 144 -100Q142 -112 138 -124Q133 -137 130 -141Q127 -144 124 -145Q121 -146 121 -147Q120 -148 120 -150Q120 -152 122 -153Q123 -154 127 -152Q131 -151 135 -147Q139 -143 143 -132Q148 -122 150 -111Q152 -101 154 -90Q155 -79 155 -70Q155 -61 153 -51Q151 -41 148 -35Q146 -29 143 -25Q141 -22 134 -17Q127 -12 120 -8Q113 -5 102 -1Q92 2 84 3Q76 4 68 4Q61 4 55 3Q48 1 40 -3Q32 -7 26 -14Q19 -20 17 -24Q15 -28 14 -34Q13 -41 13 -54Q14 -67 16 -75Q18 -83 23 -95Q28 -108 33 -116Q38 -125 43 -131Q48 -137 52 -141Q56 -144 66 -153Q77 -161 82 -164Q87 -166 94 -168Z'],
+  ['9 -158 149 165', 'M69 -152Q76 -155 79 -155Q82 -156 85 -155Q87 -155 91 -153Q95 -150 98 -148Q101 -145 110 -145Q119 -146 123 -144Q127 -143 130 -141Q133 -139 139 -133Q144 -127 148 -121Q151 -115 153 -108Q155 -101 156 -97Q156 -93 156 -80Q156 -67 154 -60Q152 -53 148 -45Q143 -37 139 -31Q134 -26 129 -21Q124 -17 118 -13Q112 -9 101 -4Q90 1 85 3Q80 4 73 5Q67 5 62 4Q58 3 51 -1Q44 -5 38 -10Q33 -16 27 -23Q21 -31 18 -38Q15 -45 13 -50Q12 -55 12 -64Q11 -72 12 -76Q12 -79 16 -89Q19 -99 23 -108Q27 -116 32 -122Q37 -129 46 -137Q55 -144 59 -147Q63 -150 69 -152ZM83 -149Q78 -149 70 -145Q61 -140 52 -131Q42 -123 37 -116Q32 -109 27 -98Q22 -86 20 -80Q19 -74 19 -66Q19 -58 20 -52Q22 -46 27 -37Q31 -28 37 -22Q43 -15 49 -11Q55 -7 58 -6Q61 -4 67 -3Q73 -3 78 -4Q84 -5 92 -8Q100 -12 103 -13Q107 -15 115 -20Q122 -25 126 -29Q130 -33 134 -38Q138 -44 142 -51Q146 -58 147 -65Q149 -72 149 -84Q148 -97 146 -105Q144 -114 142 -117Q141 -119 136 -125Q131 -131 126 -134Q121 -137 114 -137Q107 -137 107 -136Q107 -135 108 -132Q110 -129 110 -126Q110 -124 109 -124Q108 -123 105 -129Q102 -134 99 -136Q96 -137 95 -140Q95 -144 91 -146Q88 -148 83 -149Z'],
+  ['10 -179 150 186', 'M67 -174Q73 -176 80 -176Q87 -177 90 -176Q94 -174 98 -171Q102 -168 103 -166Q104 -164 103 -163Q103 -162 102 -162Q101 -161 97 -164Q94 -167 90 -168Q86 -169 79 -169Q73 -168 66 -166Q60 -164 52 -159Q44 -154 40 -149Q35 -145 32 -139Q29 -134 25 -126Q22 -118 21 -111Q20 -104 20 -91Q21 -78 25 -67Q28 -57 34 -47Q40 -37 48 -29Q55 -21 62 -16Q69 -10 76 -7Q83 -4 90 -4Q97 -3 103 -5Q109 -6 116 -11Q122 -15 126 -20Q130 -24 134 -32Q139 -41 141 -47Q143 -53 144 -56Q144 -60 145 -62Q147 -64 148 -75Q150 -86 150 -94Q150 -101 149 -105Q148 -108 145 -114Q141 -120 133 -128Q125 -136 118 -140Q111 -144 102 -148Q92 -152 87 -154Q83 -156 83 -158Q83 -159 86 -160Q89 -160 98 -157Q107 -154 114 -151Q121 -148 126 -144Q130 -141 139 -132Q148 -123 152 -117Q155 -110 156 -101Q158 -93 156 -80Q155 -67 154 -62Q153 -57 149 -45Q144 -34 141 -27Q137 -20 133 -16Q130 -11 127 -9Q124 -6 118 -2Q112 1 106 3Q101 4 98 5Q94 5 87 4Q80 3 72 -1Q64 -4 57 -11Q49 -17 43 -24Q37 -30 29 -42Q22 -54 19 -61Q16 -68 14 -78Q12 -87 12 -93Q12 -99 13 -109Q14 -118 17 -126Q19 -133 25 -142Q30 -151 35 -155Q39 -160 44 -163Q49 -166 55 -169Q60 -172 67 -174Z']];
+const ring = d => { const [box, path] = RINGS[d * 2 % 3 | 0], s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
+  s.setAttribute('viewBox', box); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true'); s.style.transform = 'rotate(' + (d * 37 % 50 - 14) + 'deg)';
+  p.setAttribute('d', path); p.setAttribute('fill-rule', 'evenodd'); s.append(p); return s; };
 const calendar = () => {
   const t = today(), full = new Set(works('me').filter(w => w.pub || store.kept[w.p.key]).map(w => w.i)), best = new Set(me ? wins(me) : []), months = [];
   for (let d = t; d >= 0; d = Math.round((new Date(dateOf(d).getFullYear(), dateOf(d).getMonth(), 0) - dateOf(0)) / 864e5)) months.push(new Date(dateOf(d).getFullYear(), dateOf(d).getMonth(), 1));
@@ -807,7 +815,7 @@ const calendar = () => {
         const first = d === 0 || x === 0 ? 'grid-column-start:' + (new Date(y, k, x + 1).getDay() + 1) : null;
         if (d > t) return el('span', { class: 'ahead', style: first, 'aria-hidden': 'true' }, x + 1);
         const on = full.has(d % N), top = best.has(d % N) && d === dayOf(d % N), what = long(d) + ': ' + POEMS[d % N].title + (top ? ', readers’ favorite' : on ? ', translated' : ', not translated yet');
-        return el('a', { href: slug(d), style: first, class: [on && 'full', top && 'best', d === t && 'now'].filter(Boolean).join(' ') || null, title: what, 'aria-label': what }, top ? '★' : x + 1);
+        return el('a', { href: slug(d), style: first, class: [on && 'full', top && 'best', d === t && 'now'].filter(Boolean).join(' ') || null, title: what, 'aria-label': what }, top ? '★' : x + 1, on && ring(d));
       }))); }))];
 };
 const nameOf = id => text(docs.get(id)?._name, 40).trim() || works(id).find(w => w.pub && w.who !== 'Anonymous')?.who || 'Anonymous';
