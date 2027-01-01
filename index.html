@@ -124,13 +124,25 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 </div>
 
 <style>
-#translations{margin:clamp(56px,12vh,120px) auto 0;max-width:620px;padding-bottom:clamp(60px,12vh,120px)}
-.group{margin-top:6px}
+#translations{margin:clamp(56px,12vh,120px) auto 0;max-width:max(800px,calc(var(--poem,300px) + 568px));padding-bottom:clamp(60px,12vh,120px)}
+.group{min-width:0}
+/* Published translations on the left, readers' on the right, level with each other. With only one kind, its list takes both columns. */
+#everyone:not([hidden]){margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+#everyone.both:not([hidden]),#everyone:not(.both) .list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(32px,5vw,64px);align-items:start}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:16px;min-height:44px}
+#everyone:not(.both) .cm:only-child{grid-column:1/-1}   /* one alone has the whole width, so its lines needn't wrap */
+#which{display:none}
+@media(max-width:760px){   /* no room for two columns on a phone: a switch shows one kind at a time */
+  #everyone.both:not([hidden]){display:block}#everyone:not(.both) .list{grid-template-columns:minmax(0,1fr)}
+  .both #which{display:flex;justify-content:center;gap:28px;margin-bottom:6px}.both .peek{display:none}.both .head{min-height:0}
+  #which button{min-height:44px;padding:6px 2px;border:0;border-bottom:1px solid transparent;border-radius:0;background:none;color:var(--dim);font-size:17px}#which button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+  .both[data-show=folks] #books,.both[data-show=books] #folks{display:none}
+}
 #see{display:block;min-height:44px;margin:0 auto;padding:10px 16px;border:0;background:none;color:var(--green);font-size:17px}#see:hover{color:var(--ink)}#see[hidden]{display:none}
-.peek{margin:28px 0 0;color:var(--dim);font:15px/24px var(--sans)}
-.list{display:grid;gap:38px}.list:not(:empty){margin:16px 0 34px}
+.peek{margin:0;color:var(--dim);font:15px/24px var(--sans)}
+.list{display:grid;gap:38px}.list:not(:empty){margin:12px 0 34px}
 .strike{margin:4px 0 0 -10px;font-size:14px}.strike[data-sure]{color:#b3402e}
-.sort{display:flex;align-items:center;gap:4px;margin:12px 0 -8px -10px;color:var(--dim);font-size:15px}.sort button{min-height:40px;padding:6px 10px}
+.sort{display:flex;align-items:center;gap:4px;margin:0 -10px;color:var(--dim);font-size:15px}.sort button{min-height:40px;padding:6px 10px}
 .rest{margin-top:26px;min-height:44px;padding-inline:0!important;color:var(--green)!important;font-size:16px!important}
 .cm{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:20px;align-items:start}.cm header a:hover{color:var(--green)}
 .cm header{color:var(--dim);font-size:15px}
@@ -152,10 +164,11 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 <section id="translations">
   <button id="see" type="button" aria-expanded="false" aria-controls="everyone">See others’ translations</button>
   <div id="everyone">
-  <div class="group" id="books"><h2 class="peek">Published translations</h2>
+  <div id="which" role="group" aria-label="Which translations to show"><button data-show="books" type="button">Published</button><button data-show="folks" type="button">Readers’</button></div>
+  <div class="group" id="books"><div class="head"><h2 class="peek">Published translations</h2></div>
     <div class="list" id="list-books"></div></div>
-  <div class="group" id="folks"><h2 class="peek" id="head-folks">Readers’ translations</h2>
-    <div class="sort" id="sort" role="group" aria-label="Order of readers’ translations" hidden><button class="quiet" data-by="top" type="button">favorites</button><button class="quiet" data-by="new" type="button">newest</button></div>
+  <div class="group" id="folks"><div class="head"><h2 class="peek" id="head-folks">Readers’ translations</h2>
+    <div class="sort" id="sort" role="group" aria-label="Order of readers’ translations" hidden><button class="quiet" data-by="top" type="button">favorites</button><button class="quiet" data-by="new" type="button">newest</button></div></div>
     <div class="list" id="list-folks"></div>
     <button class="quiet rest" id="rest" type="button" hidden></button></div>
   </div>
@@ -553,12 +566,15 @@ const cardOf = v => el('article', { class: 'cm' + (starred(v) ? '' : ' bare'), i
     el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
     (v.src || v.note) && el('small', {}, v.src || v.note),
     owner && v.reader && !v.mine && el('button', { class: 'quiet strike', type: 'button', onclick: e => sure(e.target, () => strike(v.id, e.target)) }, 'remove')));
+let which = 'folks';   // on a phone: readers' translations come first, since those are the ones to give a star to
+const drawWhich = () => { $('everyone').dataset.show = which; for (const x of $('which').children) x.setAttribute('aria-pressed', x.dataset.show === which); };
+const toReaders = () => { which = 'folks'; drawWhich(); $('everyone').scrollIntoView({ block: 'start', behavior: glide() }); };
 const drawOthers = () => {
   const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
   const few = all ? folks : folks.slice(0, FEW); if (mine && !few.includes(mine)) few.unshift(mine);   // your own is never lost in the crowd
   const on = seen(), dark = blind();
   $('see').hidden = !books.length && !n; $('see').setAttribute('aria-expanded', on); $('see').textContent = on ? 'Hide others’ translations' : 'See others’ translations';
-  $('everyone').hidden = !on; $('books').hidden = !books.length; $('folks').hidden = !n;
+  $('everyone').hidden = !on; $('books').hidden = !books.length; $('folks').hidden = !n; $('everyone').classList.toggle('both', books.length > 0 && n > 0); drawWhich();
   $('list-books').replaceChildren(...on ? books.map(cardOf) : []);
   $('list-folks').replaceChildren(...on ? few.map(cardOf) : []);
   $('sort').hidden = n < 2 || dark; for (const x of $('sort').children) x.setAttribute('aria-pressed', x.dataset.by === sortBy);
@@ -588,7 +604,7 @@ const publish = async () => {
     try {
       const doc = await mineNow(me), first = !doc[p.key]; doc[p.key] = rec; named(doc, rec.name); store.named = rec.name;
       await db.doc('translations/' + me).set(doc);
-      docs.set(me, doc); delete store.kept[p.key]; delete order.folks; save(); if (first) peeked.add(p.key);
+      docs.set(me, doc); delete store.kept[p.key]; delete order.folks; which = 'folks'; save(); if (first) peeked.add(p.key);
       if (p === poem) drawOthers();
       say('Published. It’s with the readers’ translations below.');
       if (!first) $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
@@ -948,8 +964,9 @@ const spread = () => {
 const cribOn = () => { $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); spread(); };
 $('crib').onclick = () => { store.crib = !store.crib; cribOn(); save(); shut(); }; cribOn();
 $('see').onclick = () => { seen() ? peeked.delete(poem.key) : peeked.add(poem.key); order = {}; every.delete(poem.key); open = new Set(); withReaders = new Set(); drawOthers(); };
+for (const x of $('which').children) x.onclick = () => { which = x.dataset.show; drawWhich(); };
 for (const x of $('sort').children) x.onclick = () => { sortBy = x.dataset.by; delete order.folks; drawOthers(); };
-$('rest').onclick = () => { const more = !every.has(poem.key); more ? every.add(poem.key) : every.delete(poem.key); drawOthers(); if (!more) $('head-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
+$('rest').onclick = () => { const more = !every.has(poem.key); more ? every.add(poem.key) : every.delete(poem.key); drawOthers(); if (!more) toReaders(); };
 $('all').onclick = () => { withReaders = new Set(); open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
 $('now').onclick = e => { e.preventDefault(); location.hash = 'today'; route(); scrollTo(0, 0); };
 $('name').value = store.name;
@@ -1033,7 +1050,7 @@ const finish = () => {                    // right after publishing: your transl
   const y = day - 1; $('done-before').hidden = !(day === today() && y >= 0 && entries(POEMS[y % N]).some(id => id !== me)); if (y >= 0) $('done-before').href = slug(y);
   shut(); done.showModal(); done.scrollTop = 0;
 };
-$('done-read').onclick = () => { done.close(); $('head-folks').scrollIntoView({ block: 'start', behavior: glide() }); };
+$('done-read').onclick = () => { done.close(); toReaders(); };
 $('done-before').onclick = () => { const k = POEMS[(day - 1) % N].key; peeked.add(k); done.close(); };
 /* The winner's moment: the first time you come back after one of yours was the readers' favorite. Once for each, and never over something else. */
 const cheer = () => {
