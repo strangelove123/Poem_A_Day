@@ -290,7 +290,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
       <figcaption>From “Embarking on the Study of Anglo-Saxon Grammar,” translated by Alastair Reid, in Jorge Luis Borges, <cite>Selected Poems 1923–1967</cite>, edited by Norman Thomas di Giovanni.</figcaption>
     </figure>
   </div>
-  <div class="go-on"><button id="begin" type="button">Go to the poem</button></div>
+  <div class="go-on"><button id="begin" type="button">See today’s poem</button></div>
 </dialog>
 
 <style>
@@ -1148,9 +1148,10 @@ if (MAIL) {
 }
 
 /* The welcome letter: comes up by itself on a first visit, and from "about" after that. */
-const letter = $('letter'), greet = () => { shut(); letter.showModal(); letter.scrollTop = 0; };
+let stay = false;   // someone new who followed a link to an older poem gets that poem, not today's
+const letter = $('letter'), linked = () => !$('daily').hidden && day !== today(), greet = e => { stay = !e && linked(); $('begin').textContent = stay ? 'See the poem' : 'See today’s poem'; shut(); letter.showModal(); letter.scrollTop = 0; };
 $('hello').onclick = greet;
-$('begin').onclick = () => letter.close();
+$('begin').onclick = () => { letter.close(); if (!stay && ($('daily').hidden || day !== today())) location.hash = '#today'; };
 letter.onclick = e => { if (e.target === letter) letter.close(); };   // a press outside the letter
 letter.onclose = () => { store.met = true; save(); cheer(); };
 
