@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How would you translate this?</title>
+<meta property="og:title" content="How would you translate this?"><meta property="og:description" content="Fyodor Tyutchev, from Russian">
+<meta property="og:image" content="https://poetrytranslationproject.com/p/tyutchev-russia.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.png"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fdfdfb;font:20px Georgia,serif}a{color:#1d6a52}</style></head>
+<body><a id="go" href="../#tyutchev-russia">Open the poem</a><script>
+/* Goes on to the poem, keeping the day and the sender from the address. It waits until the page is really on a screen, so an app that is only fetching the picture stays here. */
+const go = '../' + (location.hash || '#tyutchev-russia'); document.getElementById('go').href = go; requestAnimationFrame(() => requestAnimationFrame(() => location.replace(go)));
+</script></body></html>

@@ -7,6 +7,8 @@
 <link rel="icon" href="favicon.png" sizes="180x180" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.png">
+<meta property="og:title" content="Poetry Translation Project"><meta property="og:description" content="A poem to translate each day"><meta property="og:type" content="website">
+<meta property="og:image" content="https://poetrytranslationproject.com/p/site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="A quiet page that shows one short poem to translate each day, five lines at most, from Greek, Latin, Chinese, Japanese, Russian, German, French, Spanish and other languages. The poem sits alone in the middle of the page, and hovering over or tapping a word shows its meaning and grammar. You write your own version line by line underneath, publish it, and can open earlier translators' versions. Arrows beside the date step back and forward through the days. A minimal, calm poem-a-day translation exercise.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Alegreya+Sans:ital,wght@0,400;0,500;1,400&display=swap">
 <style>
@@ -259,7 +261,9 @@ button{cursor:pointer}
 #post-head{margin:0;font:26px/1.25 var(--serif)}#post-note{margin:8px 0 0;color:var(--dim);text-wrap:balance;overflow-wrap:anywhere}
 #post-box button{min-height:44px;margin-top:14px;padding:8px 20px;border:0;background:none;color:var(--green)}
 #send::backdrop{background:rgb(0 0 0/.35)}
-#pic{display:block;margin:auto;max-width:100%;height:auto;max-height:calc(100dvh - 170px);border:1px solid var(--rule)}
+#send .tip{margin:2px 0 10px;color:var(--dim);font-size:15px}
+#words{margin:0;padding:12px 16px;border-radius:16px;background:var(--tint);font-size:17px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
+#peep{margin-top:8px;border:1px solid var(--rule);border-radius:16px;overflow:hidden}#peep p{margin:0;padding:9px 16px;border-top:1px solid var(--rule);font-size:15px}#pic{display:block;width:100%;height:auto;background:#fdfdfb}
 .ways{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 .ways>*{min-height:44px;padding:9px 14px;border:1px solid var(--rule);border-radius:4px;background:none;font-size:16px;line-height:24px}
 .ways>*:hover{color:var(--green);border-color:var(--green)}
@@ -292,8 +296,10 @@ button{cursor:pointer}
   <a id="done-before" hidden>See what others made of yesterday’s poem</a>
 </dialog>
 <dialog id="send" aria-label="Send your translation">
-  <img id="pic" width="1080" height="1350" alt="">
-  <div class="ways"><button id="give" type="button" hidden>send</button><button id="copypic" type="button" hidden>copy picture</button><a id="keep" download="my-translation.png">save picture</a><button id="linkit" type="button">copy link</button><button id="nosend" type="button">close</button></div>
+  <p class="tip">Your friend will get</p>
+  <p id="words"></p>
+  <div id="peep"><img id="pic" width="1200" height="630" alt=""><p>How would you translate this?</p></div>
+  <div class="ways"><button id="give" type="button" hidden>send</button><button id="linkit" type="button">copy message</button><a id="keep" download="my-translation.png" hidden>save as a picture</a><button id="nosend" type="button">close</button></div>
   <p id="sent" role="status"></p>
 </dialog>
 
@@ -342,7 +348,8 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const slug = d => { const t = dateOf(d); return '#' + MONTHS[t.getMonth()] + '-' + t.getDate() + '-' + t.getFullYear(); };
 const SENT = /&from=([\w-]{6,128})$/;   // a link sent by a friend ends with their id, as in #dec-31-2026&from=…
 const dayIn = h => {                    // the day an address names, or null when it names none
-  h = h.replace(SENT, ''); const old = h.match(/^#day-(\d+)$/), m = h.toLowerCase().match(/^#([a-z]{3})-(\d{1,2})-(\d{4})$/), k = m ? MONTHS.indexOf(m[1]) : -1;
+  h = h.replace(SENT, ''); const own = POEMS.findIndex(p => '#' + p.key === h); if (own >= 0) return own <= today() ? dayOf(own) : null;   // #catullus-85: a poem by name, on its latest day
+  const old = h.match(/^#day-(\d+)$/), m = h.toLowerCase().match(/^#([a-z]{3})-(\d{1,2})-(\d{4})$/), k = m ? MONTHS.indexOf(m[1]) : -1;
   return old ? +old[1] - 1 : k < 0 ? null : Math.round((new Date(+m[3], k, +m[2]) - dateOf(0)) / 864e5);
 };
 const pinned = () => dayIn(location.hash) !== null || /^#(me$|by-)/.test(location.hash);   // looking at one particular page, not just "today"
@@ -977,23 +984,20 @@ $('done-share').onclick = () => { done.close(); if (doneDay !== day || $('daily'
 $('done-shut').onclick = () => done.close();
 done.onclick = e => { if (e.target === done) done.close(); };
 $('lock').lastChild.onclick = () => { freed.add(poem.key); peeked.add(poem.key + '~folks'); delete order.folks; drawOthers(); $('peek-folks').focus({ preventScroll: true }); };
-const offer = async () => {
-  const p = poem, v = versions().find(v => v.mine); if (!v) return;
-  try {
-    const file = new File([await picture(v)], 'my-translation.png', { type: 'image/png' });
-    if (p !== poem || $('daily').hidden || document.querySelector('dialog[open]')) return;   // they have moved on
-    if (shot) URL.revokeObjectURL(shot.url);
-    shot = { file, url: URL.createObjectURL(file), link: SITE + slug(day) + (v.here || !me ? '' : '&from=' + me) };
-    $('pic').src = $('keep').href = shot.url; $('pic').alt = poem.title + ', beside your translation: ' + v.lines.filter(Boolean).join(' / ');
-    $('give').hidden = !navigator.canShare?.({ files: [file] }); $('copypic').hidden = !(window.ClipboardItem && navigator.clipboard?.write); $('sent').textContent = '';
-    shut(); send.showModal();
-  } catch { say('The picture couldn’t be made. Try again in a minute.'); }
+/* What a friend gets is words and one link. The link opens p/<poem>.html, which is where messaging apps find the picture of the poem; a picture sent along with it would make two. */
+const offer = () => {
+  const p = poem, v = versions().find(v => v.mine); if (!v || $('daily').hidden || document.querySelector('dialog[open]')) return;
+  const words = v.lines.map(s => s.trim()).filter(Boolean).join('\n') + '\n\nThat’s my translation of a poem by ' + p.by.replace(/\s*\(.*?\)/g, '') + '. How would you do it?';
+  if (shot?.url) URL.revokeObjectURL(shot.url);
+  const now = shot = { words, link: SITE + 'p/' + p.key + slug(day) + (v.here || !me ? '' : '&from=' + me) };
+  $('words').textContent = words; $('pic').src = 'p/' + p.key + '.png'; $('pic').alt = p.title + ', in the original';
+  $('give').hidden = !navigator.share; $('keep').hidden = true; $('sent').textContent = '';
+  shut(); send.showModal(); send.scrollTop = 0;
+  picture(v).then(b => { if (shot !== now) return; now.url = URL.createObjectURL(b); $('keep').href = now.url; $('keep').hidden = false; }).catch(() => {});   // both texts as one picture, for posting anywhere
 };
 $('share').onclick = offer;
-/* The picture, a line and the link. The link has words after it on purpose: at the end of a message, some apps add a second picture for it. */
-$('give').onclick = async () => { try { await navigator.share({ files: [shot.file], text: 'How would you translate it? ' + shot.link + ' (write yours and you’ll see both)' }); } catch (e) { if (e?.name !== 'AbortError') $('sent').textContent = 'That didn’t go through. You can save the picture and copy the link instead.'; } };
-$('copypic').onclick = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shot.file })]); $('sent').textContent = 'Picture copied.'; } catch { $('sent').textContent = 'Copying isn’t allowed here. You can save the picture instead.'; } };
-$('linkit').onclick = async () => { try { await navigator.clipboard.writeText(shot.link); $('sent').textContent = 'Link copied. It opens this poem and says who sent it.'; } catch { $('sent').textContent = shot.link; } };
+$('give').onclick = async () => { try { await navigator.share({ text: shot.words + '\n' + shot.link }); } catch (e) { if (e?.name !== 'AbortError') $('sent').textContent = 'That didn’t go through. Try “copy message” instead.'; } };
+$('linkit').onclick = async () => { try { await navigator.clipboard.writeText(shot.words + '\n' + shot.link); $('sent').textContent = 'Copied. Paste it into a message to your friend.'; } catch { $('sent').textContent = shot.link; } };
 $('nosend').onclick = () => send.close();
 send.onclick = e => { if (e.target === send) send.close(); };
 
