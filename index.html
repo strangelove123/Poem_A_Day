@@ -62,11 +62,10 @@ button{cursor:pointer}
 @media(max-width:640px){.g{font-size:11px;line-height:11px}}
 #crib{min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font-size:17px}
 #crib{justify-self:start}#crib:hover,#crib[aria-pressed=true]{color:var(--green)}
-#hint{display:flex;justify-content:center;align-items:center;gap:10px;margin:0 0 26px;color:var(--green);font:italic 19px/26px var(--serif)}#hint[hidden]{display:none}
-#hint ol{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 30px;margin:0;padding:0;list-style:none;counter-reset:step}#hint li{counter-increment:step}#hint li::before{content:"(" counter(step) ") "}
-#hint button{flex:none;width:40px;height:44px;padding:0;color:var(--dim);font:20px/1 var(--sans)}
-#hint .finger{display:none}@media(hover:none){#hint .mouse{display:none}#hint .finger{display:inline}}
-@media(max-width:920px){#hint{justify-content:start;align-items:start;gap:14px}#hint ol{display:block}#hint li{padding:2px 0}#hint button{margin-top:-7px}}
+.guide{margin:0;padding-left:2px;color:var(--green);font:italic 19px/25px var(--serif);text-wrap:balance}.guide b{font-weight:400}#step-2{padding-left:4px}
+#hint{align-items:end;margin:4px 0 8px}#hint[hidden]{display:none}#hint button{align-self:center;width:40px;height:44px;padding:0;font-size:20px;line-height:1}
+.finger{display:none}@media(hover:none){.mouse{display:none}.finger{display:inline}}
+@media(max-width:760px){#hint{align-items:center;margin:0 0 4px}.row .guide{grid-column:1/3;margin:2px 0 4px}}
 .by{margin:0;color:var(--dim);font-size:15px;text-wrap:balance}
 .intro{margin:4px 0 0;max-width:46ch;color:var(--dim);font-size:15px;text-wrap:pretty}
 </style>
@@ -76,8 +75,8 @@ button{cursor:pointer}
   <a id="next" href="#today" aria-label="The day after">›</a>
 </nav>
 <section id="poem" aria-label="The poem">
-  <div id="hint" hidden><ol><li><span class="mouse">Hover over</span><span class="finger">Tap</span> a word to see its definition</li><li>Write your own translation</li><li>See what others have done</li></ol><button class="quiet" id="hint-shut" type="button" aria-label="Close these steps">×</button></div>
   <div class="heads"><button id="crib" type="button" aria-pressed="false">word for word</button><button class="quiet" id="all" type="button" aria-pressed="false" hidden>compare line by line</button></div>
+  <div class="heads" id="hint" hidden><p class="guide"><b>(1)</b> <span class="mouse">Hover over</span><span class="finger">Tap</span> a word to see its definition</p><p class="guide" id="step-2"><b>(2)</b> Write your own translation</p><button class="quiet" id="hint-shut" type="button" aria-label="Close these steps">×</button></div>
   <div id="lines"></div>
 </section>
 
@@ -147,6 +146,7 @@ button{cursor:pointer}
 #lock p{margin:0;padding:10px 0}#lock .quiet{padding-inline:0;min-height:44px;color:var(--green);font-size:15px}
 </style>
 <section id="translations">
+  <p class="guide" id="step-3" hidden><b>(3)</b> See what others have done</p>
   <div class="group" id="books"><button class="peek" id="peek-books" type="button" aria-expanded="false" aria-controls="list-books">Published translations<span></span></button>
     <div class="list" id="list-books"></div></div>
   <div id="lock" hidden><p></p><button class="quiet" type="button">just show me</button></div>
@@ -439,7 +439,13 @@ const rowEl = (line, i) => {
 };
 
 const link = (a, d, on) => { a.href = slug(Math.max(0, d)); on ? a.removeAttribute('aria-disabled') : a.setAttribute('aria-disabled', 'true'); a.tabIndex = on ? 0 : -1; };
-const knows = () => { if (!store.hinted) { store.hinted = true; save(); } $('hint').hidden = true; };   // the hint goes once it's closed, or they have written a translation
+const stepTwo = $('step-2');
+const steps = on => { for (const x of [$('hint'), stepTwo, $('step-3')]) x.hidden = !on; };
+const seat = () => {                      // in one column, step two sits right above the first writing line
+  const row = $('lines').firstElementChild, thin = matchMedia('(max-width:760px)').matches, home = thin && row ? row : $('hint');
+  if (stepTwo.parentNode !== home) home.insertBefore(stepTwo, home === row ? row.querySelector('.ta') : $('hint-shut'));
+};
+const knows = () => { if (!store.hinted) { store.hinted = true; save(); } steps(false); };   // the steps go once it's closed, or they have written a translation
 const show = d => {
   const t = today();
   day = d; poem = POEMS[d % N]; words = []; open = new Set(); order = {}; shut();
@@ -449,7 +455,7 @@ const show = d => {
   $('lines').replaceChildren(...poem.lines.map(rowEl));
   $('by').textContent = poem.by + ' · ' + poem.tongue + ' · ' + poem.where;
   say(''); $('mail-new').hidden = true;
-  $('hint').hidden = !!store.hinted;
+  steps(!store.hinted); seat();
   columns(); fitAll(); drawOthers(); spread();
 };
 const route = () => {
@@ -956,7 +962,7 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(poem.title + ' (' + poem.by + ')\n\n' + lines.join('\n') + ($('name').value.trim() ? '\n\n' + $('name').value.trim() : '')); say('Copied.'); }
   catch { say('This view doesn’t allow copying. Select your lines and copy them by hand.'); }
 };
-let wide = 0; const ro = new ResizeObserver(() => { const w = $('lines').clientWidth; if (w && w !== wide) { wide = w; columns(); fitAll(); spread(); if (cur) place(); } }); ro.observe($('lines'));
+let wide = 0; const ro = new ResizeObserver(() => { const w = $('lines').clientWidth; if (w && w !== wide) { wide = w; seat(); columns(); fitAll(); spread(); if (cur) place(); } }); ro.observe($('lines'));
 document.fonts?.ready.then(() => { columns(); fitAll(); spread(); });
 addEventListener('hashchange', route);
 addEventListener('visibilitychange', () => { if (!document.hidden && !pinned() && day !== today()) route(); });   // a tab left open overnight moves on to the new day
