@@ -46,7 +46,7 @@ const POEMS = [
   ] },
 
 { key: 'basho-journey', title: 'Ill on a journey', by: 'Matsuo Bashō', lang: 'ja', tongue: 'Japanese', where: 'hokku of 1694, his last', cjk: true, join: '',
-  intro: 'Bashō gave this to his pupils in Osaka, where he had fallen ill, a few days before he died.',
+  intro: 'Composed in Osaka a few days before his death.',
   lines: [
     [['旅', 'journey', '旅', 'noun', 'tabi', 'Bashō spent much of his last ten years on the road.'], ['に', 'on', 'に', 'particle of place or time', 'ni'], ['病んで', 'falling ill', '病む', 'verb, the linking form: “falls ill, and…”', 'yande']],
     [['夢', 'dream', '夢', 'noun, with no mark for one or many', 'yume', 'One dream or several: Japanese does not say. Nor does it say whose.'], ['は', '(as for)', 'は', 'particle marking the topic', 'wa'], ['枯野', 'withered fields', '枯野', 'noun: 枯 “withered” and 野 “field, moor”', 'kareno', 'Grassland gone dry and brown. A winter word in haiku.'], ['を', '(through)', 'を', 'particle marking the space moved through', 'o']],
