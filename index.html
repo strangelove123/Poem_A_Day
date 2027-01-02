@@ -102,7 +102,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   <a id="next" href="#today" aria-label="The day after">›</a>
 </nav>
 <section id="poem" aria-label="The poem">
-  <div class="heads"><p class="guide"><span class="tap">Tap</span><span class="hover">Hover over</span> a word to see its meaning, or <button id="crib" type="button" aria-pressed="false"></button></p></div>
+  <div class="heads"><p class="guide"><span class="tap">Tap</span><span class="hover">Hover over</span> a <span class="unit">word</span> to see its meaning, or <button id="crib" type="button" aria-pressed="false"></button></p></div>
   <div id="lines"></div>
 </section>
 
@@ -409,14 +409,14 @@ body:has(#letter[open]) :is(#title,[aria-label=Days]){visibility:hidden}   /* ne
   <p id="sent" role="status"></p>
 </dialog>
 
-<div id="card" role="dialog" aria-label="Meaning of the word" hidden>
+<div id="card" role="dialog" aria-label="What it means" hidden>
   <div class="ch"><strong id="c-word"></strong></div>
   <p class="sound"><span>Pronounced</span> <b id="c-sound"></b></p>
   <p class="mean" id="c-mean"></p><button type="button" id="c-more" aria-expanded="false">more</button>
-  <span id="c-go"><button type="button" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></span>
+  <span id="c-go"><button type="button" data-go="Previous" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" data-go="Next" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></span>
   <dl><dt>In this line</dt><dd id="c-line"></dd><dt>Grammar</dt><dd id="c-here"></dd><dt>Dictionary form</dt><dd id="c-from"></dd></dl>
   <p class="cn" id="c-note"></p>
-  <div class="cf"><a id="c-link" target="_blank" rel="noopener">Wiktionary</a><span class="step"><button type="button" id="c-prev" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" id="c-next" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button><button type="button" id="c-shut" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></span></div>
+  <div class="cf"><a id="c-link" target="_blank" rel="noopener">Wiktionary</a><span class="step"><button type="button" id="c-prev" data-go="Previous" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" id="c-next" data-go="Next" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button><button type="button" id="c-shut" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></span></div>
 </div>
 
 <div id="poet" role="dialog" aria-label="About the poet" hidden>
@@ -552,12 +552,14 @@ const knows = () => { if (!store.hinted) { store.hinted = true; save(); } };
 /* The meaning and the poet's name sit inside the poem on a phone, and go back to their own places on a wider screen. */
 const unsettle = () => { home.card.append($('card')); home.by.prepend($('by')); document.body.classList.remove('writing', 'tight', 'alone', 'solo'); };   // before the lines are redrawn, or the two would go with them
 const settle = () => { if (phone.matches) { $('lines').append($('by'), $('card')); reveal(words[0]); } };
-const cribSays = () => { const on = store.crib; $('crib').textContent = on ? 'hide them all' : 'show them all'; };
+const cribSays = () => { const on = store.crib; $('crib').textContent = on ? 'hide all' : 'show all'; };
 const show = d => {
   const t = today();
   day = d; poem = POEMS[d % N]; words = []; open = new Set(); withReaders = new Set(); order = {}; shut();
   link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t);
     $('date').textContent = long(d);
+  const unit = poem.cjk ? 'character' : 'word'; document.querySelector('.unit').textContent = unit;   // Chinese and Japanese are read by the character
+  for (const b of document.querySelectorAll('[data-go]')) b.setAttribute('aria-label', b.dataset.go + ' ' + unit);
   unsettle(); $('lines').replaceChildren(...poem.lines.map(rowEl));
   $('by').replaceChildren(el('button', { type: 'button', id: 'poet-name', 'aria-expanded': 'false', 'aria-controls': 'poet' }, poem.by), '\u00a0· ' + poem.tongue, el('span', { class: 'where' }, '\u00a0· ' + poem.where)); tellPoet();
   say(''); $('mail-new').hidden = true;
