@@ -80,9 +80,17 @@ button{cursor:pointer}
 /* One line above the poem says what the words can do, and its second half does it for all of them at once. */
 .guide{grid-column:1/3;margin:0;color:var(--dim);font-size:17px;line-height:24px}
 .tap{display:none}@media(hover:none){.tap{display:inline}.hover{display:none}}
-/* A newcomer's page opens in three parts: the poem, then the place to write, then everyone else. */
+/* Each time the page is opened it comes up in parts: the poem, the instruction, the place to write, then everyone else. */
 @keyframes write{from{clip-path:inset(-20px 100% -20px -6px)}to{clip-path:inset(-20px -20px -20px -6px)}}@keyframes arrive{from{opacity:0}}
 .opening .guide{animation:write 1.1s .3s linear backwards}.opening :is(.ta,.more){animation:arrive .8s 1.7s backwards}.opening :is(#see,#everyone),.opening~#daily-mail{animation:arrive .8s 2.9s backwards}
+/* On a wide page the poem comes first and alone, in the middle: its lines surface one after another, as if light passed over them. Then it moves aside to its own place and the rest follows. --n is how many lines it has, --mid how far its place is from the middle. */
+@media(min-width:761px){
+  .opening{--go:calc(1.35s + var(--n)*.35s)}.opening .row:nth-child(2){--i:1}.opening .row:nth-child(3){--i:2}.opening .row:nth-child(4){--i:3}.opening .row:nth-child(5){--i:4}
+  .opening .oe{-webkit-mask:linear-gradient(90deg,#000 34%,transparent 66%) 0 0/300% 100% no-repeat;mask:linear-gradient(90deg,#000 34%,transparent 66%) 0 0/300% 100% no-repeat;animation:surface 1.3s calc(.2s + var(--i,0)*.35s) cubic-bezier(.3,.1,.3,1) backwards,aside 1s var(--go) cubic-bezier(.6,0,.15,1) backwards}
+  .opening .by{animation:arrive .7s calc(var(--go) + .7s) backwards}.opening .guide{animation:write 1s calc(var(--go) + .7s) cubic-bezier(.4,0,.5,1) backwards}
+  .opening :is(.ta,.more){animation:arrive .7s calc(var(--go) + 1.6s) backwards}.opening :is(#see,#everyone),.opening~#daily-mail{animation:arrive .7s calc(var(--go) + 2.1s) backwards}
+}
+@keyframes surface{from{-webkit-mask-position:100% 0;mask-position:100% 0;filter:blur(7px)}}@keyframes aside{from{transform:translateX(var(--mid,0px))}}
 body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.opening *,.opening~#daily-mail{animation:none!important}}
 .by{margin:0;color:var(--dim);font-size:15px;text-wrap:balance}
@@ -175,7 +183,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 .won{color:var(--green);font-weight:500}
 </style>
 <section id="translations">
-  <button id="see" type="button" aria-expanded="false" aria-controls="everyone">See others’ translations</button>
+  <button id="see" type="button" aria-expanded="false" aria-controls="everyone">See translations</button>
   <div id="everyone">
   <div class="group" id="books"><div class="head"><h2 class="peek">Published translations</h2></div>
     <div class="list" id="list-books"></div></div>
@@ -496,6 +504,7 @@ const columns = () => {                 // the poem's column is as wide as its l
   const w = Math.max(...[...L.querySelectorAll('.half')].map(h => h.getBoundingClientRect().width));
   L.classList.remove('measure');
   $('daily').style.setProperty('--poem', Math.ceil(Math.min(Math.max(w + 4, 175), (room - 88) * .54)) + 'px');
+  const o = L.querySelector('.oe'), at = o.offsetParent.getBoundingClientRect().left + o.offsetLeft; $('daily').style.setProperty('--mid', Math.max(0, document.documentElement.clientWidth / 2 - at - w / 2) + 'px');
 };
 const fitAll = () => document.querySelectorAll('.ta').forEach(fit);
 const lineBox = i => $('line-' + (i + 1));
@@ -533,9 +542,9 @@ const rowEl = (line, i) => {
 
 const link = (a, d, on) => { a.href = slug(Math.max(0, d)); on ? a.removeAttribute('aria-disabled') : a.setAttribute('aria-disabled', 'true'); a.tabIndex = on ? 0 : -1; };
 let opened = false;
-const unfold = () => { if (opened || (phone.matches ? /-readers$/.test(location.hash) : store.hinted)) return; opened = true; const d = $('daily'), end = () => { clearTimeout(t); d.classList.remove('opening'); removeEventListener('pointerdown', hurry, true); removeEventListener('keydown', hurry, true); },
+const unfold = () => { if (opened || /-readers$/.test(location.hash)) return; opened = true; const lines = poem.lines.length; $('daily').style.setProperty('--n', lines); const d = $('daily'), end = () => { clearTimeout(t); d.classList.remove('opening'); removeEventListener('pointerdown', hurry, true); removeEventListener('keydown', hurry, true); },
   hurry = () => { if (!letter.open) end(); }; let t; d.classList.add('opening');   // pressing anything shows the whole page at once
-  const watch = () => { t = setTimeout(() => letter.open ? watch() : end(), 4200); }; letter.addEventListener('close', () => { clearTimeout(t); watch(); }, { once: true }); watch();
+  const watch = () => { t = setTimeout(() => letter.open ? watch() : end(), phone.matches ? 4200 : 4250 + lines * 350); }; letter.addEventListener('close', () => { clearTimeout(t); watch(); }, { once: true }); watch();
   addEventListener('pointerdown', hurry, true); addEventListener('keydown', hurry, true); };
 const knows = () => { if (!store.hinted) { store.hinted = true; save(); } };
 /* The meaning and the poet's name sit inside the poem on a phone, and go back to their own places on a wider screen. */
@@ -652,7 +661,7 @@ const drawOthers = () => {
   const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
   const few = all ? folks : folks.slice(0, FEW); if (mine && !few.includes(mine)) few.unshift(mine);   // your own is never lost in the crowd
   const on = seen(), dark = blind();
-  $('see').hidden = phone.matches || !books.length && !n; $('see').setAttribute('aria-expanded', on); $('see').textContent = on ? 'Hide others’ translations' : 'See others’ translations';
+  $('see').hidden = phone.matches || !books.length && !n; $('see').setAttribute('aria-expanded', on); $('see').textContent = on ? 'Hide translations' : 'See translations';
   $('everyone').hidden = !on || !books.length && !n; $('books').hidden = !books.length; $('folks').hidden = !n; $('everyone').classList.toggle('both', books.length > 0 && n > 0);
   $('list-books').replaceChildren(...on ? books.map(cardOf) : []);
   $('list-folks').replaceChildren(...on ? few.map(cardOf) : []);
