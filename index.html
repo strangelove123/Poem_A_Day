@@ -284,9 +284,10 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   #lines.crib .row{--lh:calc(var(--fs,26px)*1.45 + 18px)}#lines.crib .row.cjk{--lh:calc(var(--fs,34px)*1.55 + 12px)}
   #lines .by{order:2;margin:10px 0 0}.where-more{display:block}
   #lines #card{order:3;position:relative;width:auto;max-height:none;min-height:84px;margin:20px 0 12px;padding:11px 14px 12px;border:0;border-radius:4px;background:color-mix(in srgb,var(--tint) 50%,var(--bg));box-shadow:none;overflow:visible}
-  #lines #card .ch{display:inline;padding:0}#lines #card .ch strong{font-size:21px}#lines #card .mean{margin:3px 0 0;font:19px/1.35 var(--serif);text-wrap:balance}
+  #lines #card .ch{display:inline;padding:0}#lines #card .ch strong{font-size:21px}#lines #card .mean{margin:3px 0 0;font:19px/1.35 var(--serif);display:inline}#lines #card .mean::before{content:'\A';white-space:pre}
   #lines #card .sound{display:inline;margin:0 0 0 8px;padding-right:56px;font-size:15px}#lines #card .sound span{display:none}#lines #card .sound b{display:inline;margin:0;font-weight:400;font-size:15px;color:var(--dim)}
-  #lines #card .step{display:none}#c-more{position:absolute;top:1px;right:0;min-height:44px;padding:8px 14px;border:0;background:none;color:var(--dim);font-size:15px}
+  #lines #card .step{display:none}#c-more{margin:-10px 0 -10px 2px;padding:10px 8px;border:0;background:none;color:var(--green);font-size:15px}
+  #c-go{position:absolute;top:0;right:2px;display:flex}#c-go button{width:42px;height:44px;padding:0;border:0;background:none;color:var(--green);display:grid;place-items:center}#c-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   #lines #card:not(.full) :is(dl,.cn,.cf){display:none}#lines #card dl{margin-top:12px}
   #lines .ta{order:4;min-height:50px;padding:13px 2px 6px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif)}#lines .ta:focus{border-bottom-color:var(--green)}#lines .ta::placeholder{font-style:italic;opacity:.7}
   .foot{padding:14px 0 34px}.about{display:none}
@@ -299,15 +300,15 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   #everyone .group,#everyone .group+.group{margin:0;padding-top:6px;border-top:1px solid var(--rule)}.head .peek{color:var(--dim);font:16px/24px var(--sans)}
   .list{gap:22px}.list:not(:empty){margin:6px 0 26px}.cm{display:block;position:relative}.cm header{min-height:24px;padding-right:84px;font-weight:400}.vs{margin-top:0;font-size:var(--fs,20px);line-height:1.45}
   .vote{position:absolute;top:-10px;right:-10px;flex-direction:row-reverse;align-items:center}.vote .pick{width:44px;height:44px;border:0;background:none}.vote .pick svg{width:20px;height:20px}.vote output{margin:0;font-size:15px}.cm .vote small{margin:0 10px 0 4px}.vote:not(:has(.pick)){top:0}.rest{margin:-14px 0 12px}
-  /* while writing: the line being translated stays dark, and if the keyboard leaves too little room the poem gets smaller, and only a poem that still does not fit is cut to that line */
-  .writing .by{display:none}.writing .row:not(.here) .oe{opacity:.38}
-  #lines #card .ch{display:inline;padding:0}#lines #card .sound{display:inline;margin-left:8px;padding-right:60px}#lines #card .sound b{display:inline}
-  .writing.tight #lines .oe{font-size:min(var(--fs,22px),22px);padding-bottom:0}.writing.tight #lines .oe.cjk{font-size:min(var(--fs,25px),25px)}.writing.tight #lines .row{--lh:calc(min(var(--fs,22px),22px)*1.4)}.writing.tight #lines .row.cjk{--lh:calc(min(var(--fs,25px),25px)*1.5)}
-  .writing.tight #lines #card{min-height:0;margin:8px 0 2px;padding-block:6px 7px}.writing.tight #lines #c-more{top:-4px}
-  .writing.tight #lines .row:has(~ .row + .here) .ta{height:0!important;min-height:0;margin:0;padding:0;opacity:0}
+  /* while writing, the poem keeps its size. If the keyboard leaves too little room, the lines already written give way first, and only a poem that still does not fit is cut to the line being translated */
+  .writing .by{display:none}
+  #lines #card .ch{display:inline;padding:0}#lines #card .sound{display:inline;margin-left:8px;padding-right:84px}#lines #card .sound b{display:inline}
+  .writing.tight #lines .oe{padding-bottom:0}.writing.tight #lines .row{--lh:calc(var(--fs,26px)*1.42)}.writing.tight #lines .row.cjk{--lh:calc(var(--fs,34px)*1.42)}
+  .writing.tight #lines #card{min-height:0;margin:8px 0 0;padding-block:7px 8px}.writing.tight #c-go{top:-4px}
+  .writing.tight #lines .row:has(~ .row + .here) .ta,.writing.alone #lines .row:has(~ .here) .ta{height:0!important;min-height:0;margin:0;padding:0;opacity:0}
   .writing.solo #lines .row:not(.here) .oe{display:none}
 }
-@media(min-width:761px){#c-more{display:none}}
+@media(min-width:761px){#c-more,#c-go{display:none}}
 </style>
 <style>
 /* A note card lying on the day's poem, which fades back into the page behind it. */
@@ -409,9 +410,10 @@ body:has(#letter[open]) :is(#title,[aria-label=Days]){visibility:hidden}   /* ne
 </dialog>
 
 <div id="card" role="dialog" aria-label="Meaning of the word" hidden>
-  <div class="ch"><strong id="c-word"></strong></div><button type="button" id="c-more" aria-expanded="false">more</button>
+  <div class="ch"><strong id="c-word"></strong></div>
   <p class="sound"><span>Pronounced</span> <b id="c-sound"></b></p>
-  <p class="mean" id="c-mean"></p>
+  <p class="mean" id="c-mean"></p><button type="button" id="c-more" aria-expanded="false">more</button>
+  <span id="c-go"><button type="button" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></span>
   <dl><dt>In this line</dt><dd id="c-line"></dd><dt>Grammar</dt><dd id="c-here"></dd><dt>Dictionary form</dt><dd id="c-from"></dd></dl>
   <p class="cn" id="c-note"></p>
   <div class="cf"><a id="c-link" target="_blank" rel="noopener">Wiktionary</a><span class="step"><button type="button" id="c-prev" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" id="c-next" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button><button type="button" id="c-shut" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></span></div>
@@ -548,7 +550,7 @@ const unfold = () => { if (opened || /-readers$/.test(location.hash)) return; op
   addEventListener('pointerdown', hurry, true); addEventListener('keydown', hurry, true); };
 const knows = () => { if (!store.hinted) { store.hinted = true; save(); } };
 /* The meaning and the poet's name sit inside the poem on a phone, and go back to their own places on a wider screen. */
-const unsettle = () => { home.card.append($('card')); home.by.prepend($('by')); document.body.classList.remove('writing', 'tight', 'solo'); };   // before the lines are redrawn, or the two would go with them
+const unsettle = () => { home.card.append($('card')); home.by.prepend($('by')); document.body.classList.remove('writing', 'tight', 'alone', 'solo'); };   // before the lines are redrawn, or the two would go with them
 const settle = () => { if (phone.matches) { $('lines').append($('by'), $('card')); reveal(words[0]); } };
 const cribSays = () => { const on = store.crib; $('crib').textContent = on ? 'hide them all' : 'show them all'; };
 const show = d => {
@@ -1004,7 +1006,7 @@ const reveal = (n, hold = false) => {
   $('c-from').textContent = w.from; $('c-from').lang = poem.lang;
   $('c-note').textContent = w.note || ''; $('c-note').hidden = !w.note;
   $('c-link').href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(w.from);
-  card.hidden = false; card.scrollTop = 0; place(); if (!inside() || touch) knows();
+  card.hidden = false; card.scrollTop = 0; place(); if (!inside() || touch) knows(); if (document.body.classList.contains('writing')) bring();
 };
 function shut() { if (inside() && words.includes(cur)) return; clearTimeout(tIn); clearTimeout(tOut); cur?.classList.remove('on'); cur = null; held = false; card.hidden = true; }
 const step = d => { const n = words[(words.indexOf(cur) + d + words.length) % words.length]; if (n) reveal(n, true); };
@@ -1031,16 +1033,16 @@ addEventListener('keydown', e => {
   if (to) { e.preventDefault(); words.forEach(w => w.tabIndex = -1); to.tabIndex = 0; to.focus(); }
   else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(n, true); }
 });
-$('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-shut').onclick = shut;
+$('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); [-1, 1].forEach((d, i) => { $('c-go').children[i].onclick = () => step(d); }); $('c-shut').onclick = shut;
 
 /* ---- writing on a phone: tapping a word must not put the keyboard away, and the poem comes to the top of what the keyboard leaves ---- */
 const desk = document.body.classList, seenHigh = () => window.visualViewport?.height || innerHeight;
 L.addEventListener('mousedown', e => { if (inside() && document.activeElement?.matches('.ta') && e.target.closest('.w,#card')) e.preventDefault(); });
 const bring = () => {
   if (!desk.contains('writing')) return;
-  desk.remove('tight', 'solo');
+  desk.remove('tight', 'alone', 'solo');
   const over = box => box.getBoundingClientRect().bottom - L.getBoundingClientRect().top + 14 > seenHigh();
-  if (over([...L.querySelectorAll('.ta')].at(-1))) desk.add('tight'); if (over(L.querySelector('.here .ta'))) desk.add('solo');   // the size is settled by the last line, so it doesn't change from one line to the next
+  if (over([...L.querySelectorAll('.ta')].at(-1))) desk.add('tight'); for (const less of ['alone', 'solo']) if (over(L.querySelector('.here .ta'))) desk.add(less);
   scrollTo({ top: L.getBoundingClientRect().top + scrollY - 8 });
 };
 L.addEventListener('focusin', e => {
@@ -1048,7 +1050,7 @@ L.addEventListener('focusin', e => {
   const row = e.target.closest('.row'); L.querySelectorAll('.row').forEach(r => r.classList.toggle('here', r === row));
   desk.add('writing'); if (!row.contains(cur)) reveal(row.querySelector('.w')); bring(); setTimeout(bring, 350);
 });
-L.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('.ta')) desk.remove('writing', 'tight', 'solo'); }, 60));
+L.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('.ta')) desk.remove('writing', 'tight', 'alone', 'solo'); }, 60));
 window.visualViewport?.addEventListener('resize', bring);
 $('c-more').onclick = e => { const on = card.classList.toggle('full'); e.target.textContent = on ? 'less' : 'more'; e.target.setAttribute('aria-expanded', on); };
 
