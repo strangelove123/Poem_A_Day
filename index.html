@@ -347,7 +347,7 @@ body:has(#letter[open]) :is(#title,[aria-label=Days]){visibility:hidden}   /* ne
 #done-lines{margin:26px 0 20px;font:clamp(22px,5vw,27px)/1.5 var(--serif)}#done-lines p{line-height:1.3;text-wrap:balance;overflow-wrap:anywhere}#done-lines p+p{margin-top:.6em}
 #done-by{color:var(--dim)}#done-count{margin-top:26px!important;padding-top:20px;border-top:1px solid var(--rule);font:22px/30px var(--serif);color:var(--green);text-wrap:balance}
 #done[open] .rise{opacity:0;animation:rise .8s ease-out forwards;animation-delay:calc(var(--n)*.4s + .2s)}
-#done-before{display:inline-block;margin-top:14px;padding:10px 0;color:var(--dim)}#done-before:hover{color:var(--green)}
+#done .ways{margin-top:28px}#done-first{flex:0 0 100%;min-height:0!important;padding:0!important;border:0!important;color:var(--green)!important}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#done[open] .rise{opacity:1}}
 </style>
@@ -357,8 +357,7 @@ body:has(#letter[open]) :is(#title,[aria-label=Days]){visibility:hidden}   /* ne
   <div id="done-lines"></div>
   <p id="done-by"></p>
   <p id="done-count"></p>
-  <div class="ways"><button id="done-read" type="button"></button><button id="done-share" type="button">share</button><button id="done-shut" type="button">close</button></div>
-  <a id="done-before" hidden>See what others made of yesterday’s poem</a>
+  <div class="ways"><span id="done-first" hidden>You’re the first one</span><button id="done-read" type="button"></button><button id="done-share" type="button">share</button><button id="done-shut" type="button">close</button></div>
 </dialog>
 <dialog id="send" aria-label="Share your translation">
   <img id="pic" width="1080" height="1350" alt="">
@@ -1103,17 +1102,15 @@ const done = $('done'); let doneDay = 0;
 const finish = () => {                    // right after publishing: your translation alone on the page, a line at a time
   const v = versions().find(v => v.mine), lines = v?.lines.filter(s => s.trim()); if (!v || $('daily').hidden || document.querySelector('dialog[open]')) return;
   doneDay = day; $('done-star').hidden = true;
-  const mine = works(me).filter(w => w.pub).length, all = entries(poem).length, rest = all - 1, rise = (n, i) => { n.classList.add('rise'); n.style.setProperty('--n', i); return n; };
+  const rest = entries(poem).length - 1, rise = (n, i) => { n.classList.add('rise'); n.style.setProperty('--n', i); return n; };
   $('done-day').textContent = poem.title + ' · ' + long(day);
   $('done-lines').replaceChildren(...lines.map((s, i) => rise(el('p', {}, s), i)));
   $('done-by').textContent = 'Translated by ' + v.who; rise($('done-by'), lines.length);
-  $('done-count').textContent = (mine === 1 ? 'Your first poem. ' : 'Your ' + nth(mine) + ' poem. ') + (rest ? 'You’re the ' + nth(all) + ' person to translate this one.' : 'You’re the first person to translate this one.'); rise($('done-count'), lines.length + 1);
-  $('done-read').hidden = !rest; $('done-read').textContent = rest === 1 ? 'read the other one' : 'read the other ' + rest;
-  const y = day - 1; $('done-before').hidden = !(day === today() && y >= 0 && entries(POEMS[y % N]).some(id => id !== me)); if (y >= 0) $('done-before').href = slug(y);
+  $('done-count').hidden = true;
+  $('done-read').hidden = !rest; $('done-first').hidden = !!rest; $('done-read').textContent = rest === 1 ? 'read the other one' : 'read the other ' + rest;
   shut(); done.showModal(); done.scrollTop = 0;
 };
 $('done-read').onclick = () => { done.close(); toReaders(); };
-$('done-before').onclick = () => { const k = POEMS[(day - 1) % N].key; peeked.add(k); done.close(); };
 /* The winner's moment: the first time you come back after one of yours was the readers' favorite. Once for each, and never over something else. */
 const cheer = () => {
   if (phase !== 'on' || !me || !votesIn || document.querySelector('dialog[open]') || document.activeElement?.matches('input,textarea')) return;
@@ -1126,7 +1123,7 @@ const cheer = () => {
   $('done-lines').replaceChildren(...lines.map((s, k) => rise(el('p', {}, s), k + 1)));
   $('done-by').textContent = 'Translated by ' + w.who; rise($('done-by'), lines.length + 1);
   $('done-count').textContent = plural(w.n, 'star') + (total > 1 ? '. That’s your ' + nth(total) + ' win.' : '. Your first win.'); rise($('done-count'), lines.length + 2);
-  $('done-read').hidden = $('done-before').hidden = true;
+  $('done-count').hidden = false; $('done-read').hidden = $('done-first').hidden = true;
   shut(); done.showModal(); done.scrollTop = 0;
 };
 $('done-share').onclick = () => { done.close(); if (doneDay !== day || $('daily').hidden) { location.hash = slug(doneDay); route(); } offer(); };
