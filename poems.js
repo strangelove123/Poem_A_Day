@@ -45,14 +45,16 @@ const POEMS = [
     { id: 'cornish', who: 'F. W. Cornish', short: 'Cornish', year: 1912, src: 'Loeb Classical Library, in prose', lines: ['I hate and love. Why I do so, perhaps you ask.', 'I know not, but I feel it, and I am in torment.'] },
   ] },
 
-{ key: 'basho-sea', title: 'The sea darkens', by: 'Matsuo Bashō', lang: 'ja', tongue: 'Japanese', where: 'hokku of 1684, from Journal of Bleached Bones in a Field', cjk: true, join: '',
-  intro: 'Bashō wrote this by the winter sea at Atsuta, near Nagoya, as the year was ending.',
+{ key: 'basho-journey', title: 'Ill on a journey', by: 'Matsuo Bashō', lang: 'ja', tongue: 'Japanese', where: 'hokku of 1694, his last', cjk: true, join: '',
+  intro: 'Bashō gave this to his pupils in Osaka, where he had fallen ill, a few days before he died.',
   lines: [
-    [['海', 'sea', '海', 'noun, with no particle to mark it as the subject', 'umi'], ['暮れて', 'darkening', '暮れる', 'verb, the linking form: “grows dark, and…”', 'kurete', 'Said of a day or a year coming to its end. Here it is the sea that does it.']],
-    [['鴨', 'wild duck', '鴨', 'noun, with no mark for one or many', 'kamo', 'One duck or several: Japanese does not say. A winter word in haiku.'], ['の', 'of', 'の', 'particle joining two nouns', 'no'], ['声', 'voice', '声', 'noun; used of people, birds and insects', 'koe']],
-    [['ほのかに', 'faintly', 'ほのか', 'adverb, from ほのか “faint”', 'honoka ni', 'Used of what can barely be seen, heard or smelled.'], ['白し', 'is white', '白い', 'adjective, the older form that ends a sentence', 'shiroshi', 'It is the voice that is white. The lines run 5, 5 and 7 syllables, not the usual 5, 7 and 5, so this comes last.']],
+    [['旅', 'journey', '旅', 'noun', 'tabi', 'Bashō spent much of his last ten years on the road.'], ['に', 'on', 'に', 'particle of place or time', 'ni'], ['病んで', 'falling ill', '病む', 'verb, the linking form: “falls ill, and…”', 'yande']],
+    [['夢', 'dream', '夢', 'noun, with no mark for one or many', 'yume', 'One dream or several: Japanese does not say. Nor does it say whose.'], ['は', '(as for)', 'は', 'particle marking the topic', 'wa'], ['枯野', 'withered fields', '枯野', 'noun: 枯 “withered” and 野 “field, moor”', 'kareno', 'Grassland gone dry and brown. A winter word in haiku.'], ['を', '(through)', 'を', 'particle marking the space moved through', 'o']],
+    [['かけ廻る', 'run around', '駆け巡る', 'verb, present: かけ “run” and 廻る “go round”', 'kakemeguru', 'Some read it kakemawaru. The sense is the same.']],
   ],
   versions: [
+    { id: 'chamberlain', who: 'Basil Hall Chamberlain', short: 'Chamberlain', year: 1911, src: 'Japanese Poetry; two lines, fitted here to three', lines: ['Ta’en ill while journeying,', 'I dreamt I wandered', 'o’er a withered moor.'] },
+    { id: 'noguchi', who: 'Yone Noguchi', short: 'Noguchi', year: 1920, src: 'Japanese Hokkus', lines: ['Lying ill on journey,', 'Ah, my dream', 'Run about the ruin of fields.'] },
   ] },
 
 { key: 'dante-selva', title: 'Nel mezzo del cammin', by: 'Dante Alighieri', lang: 'it', tongue: 'Italian', where: 'Inferno, canto 1, lines 1–3',
