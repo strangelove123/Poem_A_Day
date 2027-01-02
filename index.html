@@ -68,7 +68,6 @@ button{cursor:pointer}
 .oe.cjk{font-size:34px;letter-spacing:.14em}
 :lang(la){font-feature-settings:"locl" 0!important}   /* EB Garamond otherwise draws u as v in Latin */
 .w{position:relative;cursor:default;border-radius:3px;padding:2px 1px;margin:-2px -1px;-webkit-tap-highlight-color:transparent}
-.w.n .f{text-decoration:underline dotted color-mix(in srgb,var(--dim) 55%,transparent) 1px;text-underline-offset:7px;text-decoration-skip-ink:none}
 .w.on{background:var(--tint);color:var(--green)}
 @media(hover:hover){.w:hover{background:var(--tint);color:var(--green)}}
 /* Word for word: each meaning floats in the space under its word, outside the layout, so turning it on moves nothing. */
@@ -262,7 +261,6 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 #card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0}
 #card dt{color:var(--dim)}#card dd{margin:0}
 #c-from{font:18px/1.25 var(--serif)}
-.cn{margin:9px 0 0;padding-top:9px;border-top:1px solid var(--rule)}
 .cf{display:flex;align-items:center;justify-content:space-between;margin-top:8px;min-height:30px}
 .cf a{color:var(--green)}
 .step{display:none}
@@ -288,7 +286,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   #lines #card .sound{display:inline;margin:0 0 0 8px;padding-right:56px;font-size:15px}#lines #card .sound span{display:none}#lines #card .sound b{display:inline;margin:0;font-weight:400;font-size:15px;color:var(--dim)}
   #lines #card .step{display:none}#lines #card .mean::after{content:'\2002'}#c-more{margin:-10px 0;padding:10px 12px 10px 0;border:0;background:none;color:var(--green);font-size:15px}
   #c-go{position:absolute;top:0;right:2px;display:flex}#c-go button{width:42px;height:44px;padding:0;border:0;background:none;color:var(--green);display:grid;place-items:center}#c-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  #lines #card:not(.full) :is(dl,.cn,.cf){display:none}#lines #card dl{margin-top:12px}
+  #lines #card:not(.full) :is(dl,.cf){display:none}#lines #card dl{margin-top:12px}
   #lines .ta{order:4;min-height:50px;padding:13px 2px 6px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif)}#lines .ta:focus{border-bottom-color:var(--green)}#lines .ta::placeholder{font-style:italic;opacity:.7}
   .foot{padding:14px 0 34px}.about{display:none}
   /* each time the page is opened: the poem, and a second with it; then the line above it is written across, and as it ends the first word lights up with its meaning; then the place to write */
@@ -415,7 +413,6 @@ body:has(#letter[open]) :is(#title,[aria-label=Days]){visibility:hidden}   /* ne
   <p class="mean" id="c-mean"></p><button type="button" id="c-more" aria-expanded="false">more</button>
   <span id="c-go"><button type="button" data-go="Previous" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" data-go="Next" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></span>
   <dl><dt>In this line</dt><dd id="c-line"></dd><dt>Grammar</dt><dd id="c-here"></dd><dt>Dictionary form</dt><dd id="c-from"></dd></dl>
-  <p class="cn" id="c-note"></p>
   <div class="cf"><a id="c-link" target="_blank" rel="noopener">Wiktionary</a><span class="step"><button type="button" id="c-prev" data-go="Previous" aria-label="Previous word"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button type="button" id="c-next" data-go="Next" aria-label="Next word"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button><button type="button" id="c-shut" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></span></div>
 </div>
 
@@ -482,12 +479,12 @@ const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 /* ---- the poem and the lines you write ---- */
 const soundOf = form => typeof SOUNDS === 'undefined' ? '' : SOUNDS[poem.lang]?.[form.toLowerCase().replace(/^[¡¿]+/, '')] || '';
 const fuller = (from, g) => (typeof SENSES === 'undefined' ? null : SENSES[poem.lang]?.[from]) || g;   // every dictionary meaning, or the short gloss when there is none
-const wordEl = ([w, g, from, here, r, note], first) => {
+const wordEl = ([w, g, from, here, r], first) => {
   const [, form, stop] = w.match(/^(.*?)((?:\s?[.,;:?!…·»”—])*)$/u), f = el('span', { class: 'f', 'data-p': stop || null });
   f.append(form);
   const full = fuller(from || form, g), same = full === g || full.split(/[,;]/)[0] === g;   // no need to say the same thing twice
-  const n = el('span', { class: 'w' + (note ? ' n' : ''), role: 'button', tabindex: words.length ? -1 : 0 }, el('span', { class: 'g', lang: 'en' }, g), f);   // the meaning comes first so that a line break can never fall between the two
-  n.data = { g, full, same, from: from || form, here, r: r || soundOf(form), note }; n.form = form; n.onclick = () => touch && cur === n ? shut() : reveal(n, touch); words.push(n);
+  const n = el('span', { class: 'w', role: 'button', tabindex: words.length ? -1 : 0 }, el('span', { class: 'g', lang: 'en' }, g), f);   // the meaning comes first so that a line break can never fall between the two
+  n.data = { g, full, same, from: from || form, here, r: r || soundOf(form) }; n.form = form; n.onclick = () => touch && cur === n ? shut() : reveal(n, touch); words.push(n);
   return el('span', { class: 'u' }, n, stop && el('span', { class: 'p' }, stop));
 };
 const fit = t => { t.style.height = '0'; t.style.height = Math.max(42, t.scrollHeight + 1) + 'px'; };
@@ -1006,7 +1003,6 @@ const reveal = (n, hold = false) => {
   cur = n; held = hold; const w = n.data;
   $('c-word').textContent = n.form; $('c-word').lang = poem.lang; $('c-sound').textContent = w.r || ''; $('c-sound').parentNode.hidden = !w.r; $('c-mean').textContent = w.full; $('c-line').textContent = w.g; $('c-line').hidden = $('c-line').previousSibling.hidden = w.same; $('c-here').textContent = w.here;
   $('c-from').textContent = w.from; $('c-from').lang = poem.lang;
-  $('c-note').textContent = w.note || ''; $('c-note').hidden = !w.note;
   $('c-link').href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(w.from);
   card.hidden = false; card.scrollTop = 0; place(); if (!inside() || touch) knows(); if (document.body.classList.contains('writing')) bring();
 };
