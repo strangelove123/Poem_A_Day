@@ -275,10 +275,10 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   #lines .oe{order:1;padding-bottom:2px;font-size:var(--fs,26px);transition:opacity .25s}#lines .oe.cjk{font-size:var(--fs,34px)}
   #lines.crib .row{--lh:calc(var(--fs,26px)*1.45 + 18px)}#lines.crib .row.cjk{--lh:calc(var(--fs,34px)*1.55 + 12px)}
   #lines .by{order:2;margin:10px 0 0}.where-more{display:block}
-  #lines #card{order:3;position:relative;width:auto;max-height:none;min-height:62px;margin:26px 0 12px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
-  #lines #card .ch{display:inline;padding:0}#lines #card .ch strong{font-size:21px}#lines #card .mean{margin:3px 0 0;font:19px/1.35 var(--serif)}
+  #lines #card{order:3;position:relative;width:auto;max-height:none;min-height:84px;margin:20px 0 12px;padding:11px 14px 12px;border:0;border-radius:4px;background:color-mix(in srgb,var(--tint) 50%,var(--bg));box-shadow:none;overflow:visible}
+  #lines #card .ch{display:inline;padding:0}#lines #card .ch strong{font-size:21px}#lines #card .mean{margin:3px 0 0;font:19px/1.35 var(--serif);text-wrap:balance}
   #lines #card .sound{display:inline;margin:0 0 0 8px;padding-right:56px;font-size:15px}#lines #card .sound span{display:none}#lines #card .sound b{display:inline;margin:0;font-weight:400;font-size:15px;color:var(--dim)}
-  #lines #card .step{display:none}#c-more{position:absolute;top:-9px;right:0;min-height:44px;padding:8px 0 8px 14px;border:0;background:none;color:var(--dim);font-size:15px}
+  #lines #card .step{display:none}#c-more{position:absolute;top:1px;right:0;min-height:44px;padding:8px 14px;border:0;background:none;color:var(--dim);font-size:15px}
   #lines #card:not(.full) :is(dl,.cn,.cf){display:none}#lines #card dl{margin-top:12px}
   #lines .ta{order:4;min-height:50px;padding:13px 2px 6px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif)}#lines .ta:focus{border-bottom-color:var(--green)}#lines .ta::placeholder{font-style:italic;opacity:.7}
   .foot{padding:14px 0 34px}.about{display:none}
@@ -293,7 +293,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   .writing .by{display:none}.writing .row:not(.here) .oe{opacity:.38}
   #lines #card .ch{display:inline;padding:0}#lines #card .sound{display:inline;margin-left:8px;padding-right:60px}#lines #card .sound b{display:inline}
   .writing.tight #lines .oe{font-size:min(var(--fs,22px),22px);padding-bottom:0}.writing.tight #lines .oe.cjk{font-size:min(var(--fs,25px),25px)}.writing.tight #lines .row{--lh:calc(min(var(--fs,22px),22px)*1.4)}.writing.tight #lines .row.cjk{--lh:calc(min(var(--fs,25px),25px)*1.5)}
-  .writing.tight #lines #card{min-height:0;margin:10px 0 2px}
+  .writing.tight #lines #card{min-height:0;margin:8px 0 2px;padding-block:6px 7px}.writing.tight #lines #c-more{top:-4px}
   .writing.tight #lines .row:has(~ .row + .here) .ta{height:0!important;min-height:0;margin:0;padding:0;opacity:0}
   .writing.solo #lines .row:not(.here) .oe{display:none}
 }
