@@ -267,6 +267,31 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 }
 </style>
 <style>
+.where-more{display:none}
+/* On a phone: the whole poem, the meaning of one word, then ruled lines to write on, all near enough to stay on the screen with the keyboard up. No boxes, the same white space and thin lines as the wide page. The first word is open from the start, which shows what the words do without saying it. */
+@media(max-width:760px){
+  .heads,.more,.alts,.views,.crib .g,.where{display:none!important}
+  #poem{padding-top:26px}#lines{display:grid;grid-template-columns:minmax(0,1fr)}#lines .row{display:contents;--lh:calc(26px*1.45 + 6px)}#lines .row.cjk{--lh:calc(34px*1.55)}
+  #lines .oe{order:1;padding-bottom:2px;font-size:26px;transition:opacity .25s}#lines .oe.cjk{font-size:34px}
+  #lines .by{order:2;margin:10px 0 0}.where-more{display:block}
+  #lines #card{order:3;position:relative;width:auto;max-height:none;min-height:62px;margin:26px 0 12px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+  #lines #card .ch{display:inline;padding:0}#lines #card .ch strong{font-size:21px}#lines #card .mean{margin:3px 0 0;font:19px/1.35 var(--serif)}
+  #lines #card .sound{display:inline;margin:0 0 0 8px;padding-right:56px;font-size:15px}#lines #card .sound span{display:none}#lines #card .sound b{display:inline;margin:0;font-weight:400;font-size:15px;color:var(--dim)}
+  #lines #card .step{display:none}#c-more{position:absolute;top:-9px;right:0;min-height:44px;padding:8px 0 8px 14px;border:0;background:none;color:var(--dim);font-size:15px}
+  #lines #card:not(.full) :is(dl,.cn,.cf){display:none}#lines #card dl{margin-top:12px}
+  #lines .ta{order:4;min-height:50px;padding:13px 2px 6px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif)}#lines .ta:focus{border-bottom-color:var(--green)}#lines .ta::placeholder{font-style:italic;opacity:.7}
+  .foot{padding:14px 0 34px}.about{display:none}
+  /* while writing: the line being translated stays dark, and if the keyboard leaves too little room the poem gets smaller, and only a poem that still does not fit is cut to that line */
+  .writing .by{display:none}.writing .row:not(.here) .oe{opacity:.38}
+  #lines #card .ch{display:inline;padding:0}#lines #card .sound{display:inline;margin-left:8px;padding-right:60px}#lines #card .sound b{display:inline}
+  .writing.tight #lines .oe{font-size:22px;padding-bottom:0}.writing.tight #lines .oe.cjk{font-size:25px}.writing.tight #lines .row{--lh:calc(22px*1.4)}.writing.tight #lines .row.cjk{--lh:calc(25px*1.5)}
+  .writing.tight #lines #card{min-height:0;margin:10px 0 2px}
+  .writing.tight #lines .row:has(~ .row + .here) .ta{height:0!important;min-height:0;margin:0;padding:0;opacity:0}
+  .writing.solo #lines .row:not(.here) .oe{display:none}
+}
+@media(min-width:761px){#c-more{display:none}}
+</style>
+<style>
 /* A note card lying on the day's poem, which fades back into the page behind it. */
 #letter{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid light-dark(#d3d2cb,#45463f);border-radius:0;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 #letter::backdrop{background:light-dark(rgb(253 253 251/.68),rgb(21 22 20/.6))}
@@ -366,7 +391,7 @@ body:has(#letter[open]) :is(#title,[aria-label=Days]){visibility:hidden}   /* ne
 </dialog>
 
 <div id="card" role="dialog" aria-label="Meaning of the word" hidden>
-  <div class="ch"><strong id="c-word"></strong></div>
+  <div class="ch"><strong id="c-word"></strong></div><button type="button" id="c-more" aria-expanded="false">more</button>
   <p class="sound"><span>Pronounced</span> <b id="c-sound"></b></p>
   <p class="mean" id="c-mean"></p>
   <dl><dt>In this line</dt><dd id="c-line"></dd><dt>Grammar</dt><dd id="c-here"></dd><dt>Dictionary form</dt><dd id="c-from"></dd></dl>
@@ -376,7 +401,7 @@ body:has(#letter[open]) :is(#title,[aria-label=Days]){visibility:hidden}   /* ne
 
 <div id="poet" role="dialog" aria-label="About the poet" hidden>
   <div class="ch"><strong id="p-name"></strong><span class="step"><button type="button" id="p-shut" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></span></div>
-  <p class="dates" id="p-dates"></p><p id="p-note"></p><p id="p-poem"></p>
+  <p class="dates" id="p-dates"></p><p id="p-note"></p><p class="where-more" id="p-where"></p><p id="p-poem"></p>
 </div>
 
 <script src="poems.js"></script>
@@ -429,7 +454,7 @@ const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { loc
 
 let poem, day = -1, words = [], open = new Set(), withReaders = new Set();   // open: the lines showing other versions; withReaders: those also showing readers' ones
 const peeked = new Set();   // the poems whose other translations have been asked for; forgotten when the page closes
-const phone = matchMedia('(max-width: 760px)');   // there the other translations are simply there, below yours, with nothing to open
+const phone = matchMedia('(max-width: 760px)'), home = { card: $('card').parentNode, by: $('by').parentNode };   // there the other translations are simply there, below yours, with nothing to open
 const FEW = 5;              // how many readers' translations show before "show all"
 let sortBy = 'top', every = new Set(), order = {};   // order: each list as it stood when it was opened, so nothing jumps while people vote
 const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
@@ -494,17 +519,20 @@ const unfold = () => { if (opened || store.hinted) return; opened = true; const 
   const watch = () => { t = setTimeout(() => letter.open ? watch() : end(), 4200); }; letter.addEventListener('close', () => { clearTimeout(t); watch(); }, { once: true }); watch();
   addEventListener('pointerdown', hurry, true); addEventListener('keydown', hurry, true); };
 const knows = () => { if (!store.hinted) { store.hinted = true; save(); } };
+/* The meaning and the poet's name sit inside the poem on a phone, and go back to their own places on a wider screen. */
+const unsettle = () => { home.card.append($('card')); home.by.prepend($('by')); document.body.classList.remove('writing', 'tight', 'solo'); };   // before the lines are redrawn, or the two would go with them
+const settle = () => { if (phone.matches) { $('lines').append($('by'), $('card')); reveal(words[0]); } };
 const cribSays = () => { const on = store.crib; $('crib').textContent = on ? 'hide them all' : 'show them all'; };
 const show = d => {
   const t = today();
   day = d; poem = POEMS[d % N]; words = []; open = new Set(); withReaders = new Set(); order = {}; shut();
   link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t);
     $('date').textContent = long(d);
-  $('lines').replaceChildren(...poem.lines.map(rowEl));
-  $('by').replaceChildren(el('button', { type: 'button', id: 'poet-name', 'aria-expanded': 'false', 'aria-controls': 'poet' }, poem.by), '\u00a0· ' + poem.tongue + '\u00a0· ' + poem.where); tellPoet();
+  unsettle(); $('lines').replaceChildren(...poem.lines.map(rowEl));
+  $('by').replaceChildren(el('button', { type: 'button', id: 'poet-name', 'aria-expanded': 'false', 'aria-controls': 'poet' }, poem.by), '\u00a0· ' + poem.tongue, el('span', { class: 'where' }, '\u00a0· ' + poem.where)); tellPoet();
   say(''); $('mail-new').hidden = true;
   unfold();
-  columns(); fitAll(); drawOthers(); spread();
+  settle(); columns(); fitAll(); drawOthers(); spread();
 };
 /* The daily email links to yesterday's readers' translations, as in #jan-1-2027-readers: they open by themselves, and the page goes to them once they have arrived. */
 let landing = -1;
@@ -931,7 +959,9 @@ const connect = async () => {
 
 /* ---- the word card: hover with a mouse, tap on a phone, arrow keys on a keyboard ---- */
 const card = $('card'), word = () => cur; let cur = null, held = false, tIn, tOut, touch = false;
+const inside = () => phone.matches && card.parentNode === L;   // on a phone the meaning is part of the page
 const place = (card = $('card'), cur = word()) => {
+  if (card.id === 'card' && inside()) return;
   if (sheet.matches) { card.style.left = card.style.top = ''; const r = cur.getBoundingClientRect(), lid = innerHeight - card.offsetHeight - 16; if (r.bottom > lid || r.top < 8) scrollBy({ top: r.bottom - lid * .6, behavior: glide() }); return; }
   const r = cur.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, room = document.documentElement.clientWidth;
   const y = r.bottom + 7 + h > innerHeight && r.top - 7 - h > 0 ? r.top - 7 - h : r.bottom + 7;
@@ -946,9 +976,9 @@ const reveal = (n, hold = false) => {
   $('c-from').textContent = w.from; $('c-from').lang = poem.lang;
   $('c-note').textContent = w.note || ''; $('c-note').hidden = !w.note;
   $('c-link').href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(w.from);
-  card.hidden = false; card.scrollTop = 0; place(); knows();
+  card.hidden = false; card.scrollTop = 0; place(); if (!inside() || touch) knows();
 };
-function shut() { clearTimeout(tIn); clearTimeout(tOut); cur?.classList.remove('on'); cur = null; held = false; card.hidden = true; }
+function shut() { if (inside() && words.includes(cur)) return; clearTimeout(tIn); clearTimeout(tOut); cur?.classList.remove('on'); cur = null; held = false; card.hidden = true; }
 const step = d => { const n = words[(words.indexOf(cur) + d + words.length) % words.length]; if (n) reveal(n, true); };
 const leave = () => { clearTimeout(tIn); if (!held && cur) { clearTimeout(tOut); tOut = setTimeout(shut, 220); } };
 const L = $('lines');
@@ -975,13 +1005,32 @@ addEventListener('keydown', e => {
 });
 $('c-prev').onclick = () => step(-1); $('c-next').onclick = () => step(1); $('c-shut').onclick = shut;
 
+/* ---- writing on a phone: tapping a word must not put the keyboard away, and the poem comes to the top of what the keyboard leaves ---- */
+const desk = document.body.classList, seenHigh = () => window.visualViewport?.height || innerHeight;
+L.addEventListener('mousedown', e => { if (inside() && document.activeElement?.matches('.ta') && e.target.closest('.w,#card')) e.preventDefault(); });
+const bring = () => {
+  if (!desk.contains('writing')) return;
+  desk.remove('tight', 'solo');
+  const over = box => box.getBoundingClientRect().bottom - L.getBoundingClientRect().top + 14 > seenHigh();
+  if (over([...L.querySelectorAll('.ta')].at(-1))) desk.add('tight'); if (over(L.querySelector('.here .ta'))) desk.add('solo');   // the size is settled by the last line, so it doesn't change from one line to the next
+  scrollTo({ top: L.getBoundingClientRect().top + scrollY - 8 });
+};
+L.addEventListener('focusin', e => {
+  if (!phone.matches || !e.target.matches('.ta')) return;
+  const row = e.target.closest('.row'); L.querySelectorAll('.row').forEach(r => r.classList.toggle('here', r === row));
+  desk.add('writing'); if (!row.contains(cur)) reveal(row.querySelector('.w')); bring(); setTimeout(bring, 350);
+});
+L.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('.ta')) desk.remove('writing', 'tight', 'solo'); }, 60));
+window.visualViewport?.addEventListener('resize', bring);
+$('c-more').onclick = e => { const on = card.classList.toggle('full'); e.target.textContent = on ? 'less' : 'more'; e.target.setAttribute('aria-expanded', on); };
+
 /* ---- the poet: the same kind of card, from the poet's name under the poem ---- */
 const bio = $('poet'); let bioIn, bioOut;
 const closePoet = () => { clearTimeout(bioIn); clearTimeout(bioOut); bio.hidden = true; $('poet-name')?.setAttribute('aria-expanded', 'false'); };
 const openPoet = () => { clearTimeout(bioOut); if (!bio.hidden) return; shut(); bio.hidden = false; $('poet-name').setAttribute('aria-expanded', 'true'); place(bio, $('poet-name')); };
 function tellPoet() {
   closePoet(); const [dates, about] = POETS[poem.key] || POETS[poem.by] || ['', ''], b = $('poet-name');
-  $('p-name').textContent = poem.by; $('p-dates').textContent = dates; $('p-dates').hidden = !dates; $('p-note').textContent = about; $('p-note').hidden = !about; $('p-poem').textContent = poem.intro; $('p-poem').hidden = !poem.intro;
+  $('p-name').textContent = poem.by; $('p-dates').textContent = dates; $('p-dates').hidden = !dates; $('p-note').textContent = about; $('p-note').hidden = !about; $('p-where').textContent = poem.where[0].toUpperCase() + poem.where.slice(1) + '.'; $('p-poem').textContent = poem.intro; $('p-poem').hidden = !poem.intro;
   b.onclick = () => bio.hidden ? openPoet() : touch && closePoet();
   b.onpointerenter = e => { if (e.pointerType === 'mouse') { clearTimeout(bioOut); bioIn = setTimeout(openPoet, 110); } };
   b.onpointerleave = bio.onpointerleave = e => { if (e.pointerType === 'mouse') { clearTimeout(bioIn); bioOut = setTimeout(closePoet, 220); } };
@@ -1025,7 +1074,7 @@ const spread = () => {
 const cribOn = () => { cribSays(); $('crib').setAttribute('aria-pressed', store.crib); L.classList.toggle('crib', store.crib); spread(); };
 $('crib').onclick = () => { store.crib = !store.crib; cribOn(); knows(); save(); shut(); }; cribOn();
 $('see').onclick = () => { seen() ? peeked.delete(poem.key) : peeked.add(poem.key); order = {}; every.delete(poem.key); open = new Set(); withReaders = new Set(); drawOthers(); };
-phone.addEventListener('change', () => { order = {}; drawOthers(); });
+phone.addEventListener('change', () => { order = {}; show(day); });
 for (const x of $('sort').children) x.onclick = () => { sortBy = x.dataset.by; delete order.folks; drawOthers(); };
 $('rest').onclick = () => { const more = !every.has(poem.key); more ? every.add(poem.key) : every.delete(poem.key); drawOthers(); if (!more) toReaders(); };
 $('all').onclick = () => { withReaders = new Set(); open = open.size === poem.lines.length ? new Set() : new Set(poem.lines.keys()); drawAlts(); };
@@ -1188,7 +1237,7 @@ hot?.snapshot?.(() => ({ store }));
 route();
 hot?.ready?.(d => { if (d?.store) { Object.assign(store, d.store); $('name').value = store.name; const x = day; day = -1; show(x); } });
 const ready = connect();
-if (!store.met && !$('daily').hidden) greet();
+if (!store.met && !$('daily').hidden && !phone.matches) greet();   // on a phone the poem comes first; the letter is under "about"
 }
 </script>
 </body>
