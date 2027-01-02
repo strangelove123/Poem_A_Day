@@ -176,8 +176,7 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 </style>
 <section id="translations">
   <button id="see" type="button" aria-expanded="false" aria-controls="everyone">See others’ translations</button>
-  <div id="everyone" data-tab="folks">
-  <div id="tabs" role="tablist" aria-label="Other translations"><button type="button" role="tab" data-tab="folks" aria-controls="folks">Readers’ translations</button><button type="button" role="tab" data-tab="books" aria-controls="books">Published</button></div>
+  <div id="everyone">
   <div class="group" id="books"><div class="head"><h2 class="peek">Published translations</h2></div>
     <div class="list" id="list-books"></div></div>
   <div class="group" id="folks"><div class="head"><h2 class="peek" id="head-folks">Readers’ translations</h2>
@@ -272,9 +271,9 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
 /* On a phone: the whole poem, the meaning of one word, then ruled lines to write on, all near enough to stay on the screen with the keyboard up. No boxes, the same white space and thin lines as the wide page. The first word is open from the start, which shows what the words do without saying it. */
 @media(max-width:760px){
   .more,.alts,.views,.where,.writing.tight .g{display:none!important}
-  #poem{padding-top:16px}.heads{margin-bottom:12px}.guide{font-size:16px}#lines{display:grid;grid-template-columns:minmax(0,1fr)}#lines .row{display:contents;--lh:calc(26px*1.45 + 6px)}#lines .row.cjk{--lh:calc(34px*1.55)}
-  #lines .oe{order:1;padding-bottom:2px;font-size:26px;transition:opacity .25s}#lines .oe.cjk{font-size:34px}
-  #lines.crib .row{--lh:calc(26px*1.45 + 18px)}#lines.crib .row.cjk{--lh:calc(34px*1.55 + 12px)}
+  #poem{padding-top:16px}.heads{margin-bottom:12px}.guide{font-size:16px}#lines{display:grid;grid-template-columns:minmax(0,1fr)}#lines .row{display:contents;--lh:calc(var(--fs,26px)*1.45 + 6px)}#lines .row.cjk{--lh:calc(var(--fs,34px)*1.55)}
+  #lines .oe{order:1;padding-bottom:2px;font-size:var(--fs,26px);transition:opacity .25s}#lines .oe.cjk{font-size:var(--fs,34px)}
+  #lines.crib .row{--lh:calc(var(--fs,26px)*1.45 + 18px)}#lines.crib .row.cjk{--lh:calc(var(--fs,34px)*1.55 + 12px)}
   #lines .by{order:2;margin:10px 0 0}.where-more{display:block}
   #lines #card{order:3;position:relative;width:auto;max-height:none;min-height:62px;margin:26px 0 12px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
   #lines #card .ch{display:inline;padding:0}#lines #card .ch strong{font-size:21px}#lines #card .mean{margin:3px 0 0;font:19px/1.35 var(--serif)}
@@ -283,19 +282,19 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   #lines #card:not(.full) :is(dl,.cn,.cf){display:none}#lines #card dl{margin-top:12px}
   #lines .ta{order:4;min-height:50px;padding:13px 2px 6px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif)}#lines .ta:focus{border-bottom-color:var(--green)}#lines .ta::placeholder{font-style:italic;opacity:.7}
   .foot{padding:14px 0 34px}.about{display:none}
-  /* the other translations: readers' and published ones each have a tab, and one list shows at a time */
-  .both #tabs{display:flex;gap:26px;order:-1;border-bottom:1px solid var(--rule)}#tabs button{min-height:46px;margin-bottom:-1px;padding:8px 0;border:0;border-bottom:1px solid transparent;background:none;color:var(--dim);font-size:18px}#tabs [aria-selected=true]{border-color:var(--green);color:var(--ink)}
-  #everyone.both:not([hidden]){min-height:100vh;min-height:100svh}   /* so the tabs stay where they are when the other list is shorter */
-  #everyone.both .group{border:0;padding-top:4px}#everyone.both .peek,#everyone.both[data-tab=folks] #books,#everyone.both[data-tab=books] #folks,#everyone.both .head:not(:has(#sort:not([hidden]))){display:none}
+  /* the other translations: one short scroll, readers' and then published, the star beside the name so the lines have the whole width */
+  #everyone .group,#everyone .group+.group{margin:0;padding-top:6px;border-top:1px solid var(--rule)}.head .peek{color:var(--dim);font:16px/24px var(--sans)}
+  .list{gap:22px}.list:not(:empty){margin:6px 0 26px}.cm{display:block;position:relative}.cm header{min-height:24px;padding-right:84px;font-weight:400}.vs{margin-top:0;font-size:var(--fs,20px);line-height:1.45}
+  .vote{position:absolute;top:-10px;right:-10px;flex-direction:row-reverse;align-items:center}.vote .pick{width:44px;height:44px;border:0;background:none}.vote .pick svg{width:20px;height:20px}.vote output{margin:0;font-size:15px}.cm .vote small{margin:0 10px 0 4px}.vote:not(:has(.pick)){top:0}.rest{margin:-14px 0 12px}
   /* while writing: the line being translated stays dark, and if the keyboard leaves too little room the poem gets smaller, and only a poem that still does not fit is cut to that line */
   .writing .by{display:none}.writing .row:not(.here) .oe{opacity:.38}
   #lines #card .ch{display:inline;padding:0}#lines #card .sound{display:inline;margin-left:8px;padding-right:60px}#lines #card .sound b{display:inline}
-  .writing.tight #lines .oe{font-size:22px;padding-bottom:0}.writing.tight #lines .oe.cjk{font-size:25px}.writing.tight #lines .row{--lh:calc(22px*1.4)}.writing.tight #lines .row.cjk{--lh:calc(25px*1.5)}
+  .writing.tight #lines .oe{font-size:min(var(--fs,22px),22px);padding-bottom:0}.writing.tight #lines .oe.cjk{font-size:min(var(--fs,25px),25px)}.writing.tight #lines .row{--lh:calc(min(var(--fs,22px),22px)*1.4)}.writing.tight #lines .row.cjk{--lh:calc(min(var(--fs,25px),25px)*1.5)}
   .writing.tight #lines #card{min-height:0;margin:10px 0 2px}
   .writing.tight #lines .row:has(~ .row + .here) .ta{height:0!important;min-height:0;margin:0;padding:0;opacity:0}
   .writing.solo #lines .row:not(.here) .oe{display:none}
 }
-@media(min-width:761px){#c-more,#tabs{display:none}}
+@media(min-width:761px){#c-more{display:none}}
 </style>
 <style>
 /* A note card lying on the day's poem, which fades back into the page behind it. */
@@ -461,7 +460,7 @@ const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { loc
 let poem, day = -1, words = [], open = new Set(), withReaders = new Set();   // open: the lines showing other versions; withReaders: those also showing readers' ones
 const peeked = new Set();   // the poems whose other translations have been asked for; forgotten when the page closes
 const phone = matchMedia('(max-width: 760px)'), home = { card: $('card').parentNode, by: $('by').parentNode };   // there the other translations are simply there, below yours, with nothing to open
-const FEW = 5;              // how many readers' translations show before "show all"
+const FEW = matchMedia('(max-width: 760px)').matches ? 3 : 5;              // how many readers' translations show before "show all"
 let sortBy = 'top', every = new Set(), order = {};   // order: each list as it stood when it was opened, so nothing jumps while people vote
 const draft = () => (store.drafts[poem.key] ||= poem.lines.map(() => ''));
 
@@ -477,8 +476,17 @@ const wordEl = ([w, g, from, here, r, note], first) => {
   return el('span', { class: 'u' }, n, stop && el('span', { class: 'p' }, stop));
 };
 const fit = t => { t.style.height = '0'; t.style.height = Math.max(42, t.scrollHeight + 1) + 'px'; };
+/* On a phone a poem is set small enough for its longest line to fit, so its lines break only where the poet broke them. A translation in very long lines stops at a readable size and runs on, indented. */
+const fitLines = (box, lines, most, least) => {
+  box.style.removeProperty('--fs'); if (!phone.matches || !lines.length || !box.clientWidth) return;
+  const r = document.createRange(), room = box.clientWidth - 2; box.style.setProperty('--fs', most + 'px');
+  const w = Math.max(...lines.map(p => { p.style.whiteSpace = 'nowrap'; r.selectNodeContents(p); const w = r.getBoundingClientRect().width; p.style.whiteSpace = ''; return w; }));
+  box.style.setProperty('--fs', Math.max(least, Math.min(most, Math.floor(most * room / w * 4) / 4)) + 'px');
+};
+const fitOthers = () => document.querySelectorAll('.cm .vs').forEach(v => fitLines(v, [...v.children], 20, 15));
 const columns = () => {                 // the poem's column is as wide as its longest line, so your lines start right beside it
   const L = $('lines'), room = L.clientWidth; if (!room) return;
+  fitLines(L, [...L.querySelectorAll('.oe')], L.querySelector('.cjk') ? 34 : 26, 13); fitOthers();
   L.classList.add('measure');
   const w = Math.max(...[...L.querySelectorAll('.half')].map(h => h.getBoundingClientRect().width));
   L.classList.remove('measure');
@@ -534,7 +542,7 @@ const show = d => {
   day = d; poem = POEMS[d % N]; words = []; open = new Set(); withReaders = new Set(); order = {}; shut();
   link($('prev'), d - 1, d > 0); link($('next'), d + 1, d < t);
     $('date').textContent = long(d);
-  tab('folks'); unsettle(); $('lines').replaceChildren(...poem.lines.map(rowEl));
+  unsettle(); $('lines').replaceChildren(...poem.lines.map(rowEl));
   $('by').replaceChildren(el('button', { type: 'button', id: 'poet-name', 'aria-expanded': 'false', 'aria-controls': 'poet' }, poem.by), '\u00a0· ' + poem.tongue, el('span', { class: 'where' }, '\u00a0· ' + poem.where)); tellPoet();
   say(''); $('mail-new').hidden = true;
   unfold();
@@ -634,9 +642,7 @@ const cardOf = v => el('article', { class: 'cm' + (starred(v) ? '' : ' bare'), i
     el('div', { class: 'vs' }, v.lines.filter(s => s.trim()).map(s => el('p', {}, s))),
     (v.src || v.note) && el('small', {}, v.src || v.note),
     owner && v.reader && !v.mine && el('button', { class: 'quiet strike', type: 'button', onclick: e => sure(e.target, () => strike(v.id, e.target)) }, 'remove')));
-const tab = which => { $('everyone').dataset.tab = which; for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.tab === which); };
-$('tabs').onclick = e => { if (e.target.dataset.tab) tab(e.target.dataset.tab); }; tab('folks');
-const toReaders = () => { tab('folks'); $(phone.matches && !$('everyone').classList.contains('both') ? 'folks' : 'everyone').scrollIntoView({ block: 'start', behavior: glide() }); };
+const toReaders = () => { $(phone.matches ? 'folks' : 'everyone').scrollIntoView({ block: 'start', behavior: glide() }); };
 const drawOthers = () => {
   const { mine, books, folks } = groups(), at = document.activeElement?.id, all = every.has(poem.key), n = folks.length;
   const few = all ? folks : folks.slice(0, FEW); if (mine && !few.includes(mine)) few.unshift(mine);   // your own is never lost in the crowd
@@ -652,7 +658,7 @@ const drawOthers = () => {
   $('readers').hidden = !$('readers').textContent;
   $('post').textContent = mine ? 'update' : 'publish'; published = !!mine; signs();
   $('down').hidden = $('share').hidden = !mine;
-  drawAlts(); drawPerson();
+  drawAlts(); drawPerson(); fitOthers();
 };
 
 /* ---- publishing and voting: each person writes one document of their own ---- */
@@ -675,7 +681,7 @@ const publish = async () => {
       docs.set(me, doc); delete store.kept[p.key]; delete order.folks; save(); if (first) peeked.add(p.key);
       if (p === poem) drawOthers();
       say('Published. It’s with the readers’ translations below.');
-      if (!first) tab('folks'), $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
+      if (!first) $('mine')?.scrollIntoView({ block: 'center', behavior: glide() });
       if (p === poem) askMail();
       if (first && p === poem) finish();   // the first time only, so correcting a line doesn't bring it up again
     } catch (e) {
