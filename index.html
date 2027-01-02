@@ -282,9 +282,11 @@ body:has(#letter[open]) .opening *,body:has(#letter[open]) .opening~#daily-mail{
   #lines #card:not(.full) :is(dl,.cn,.cf){display:none}#lines #card dl{margin-top:12px}
   #lines .ta{order:4;min-height:50px;padding:13px 2px 6px;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font:21px/30px var(--serif)}#lines .ta:focus{border-bottom-color:var(--green)}#lines .ta::placeholder{font-style:italic;opacity:.7}
   .foot{padding:14px 0 34px}.about{display:none}
-  /* each time the page is opened: the line above the poem is written across an empty page, then the poem comes in under it with its first word lit, then the rest */
-  .opening .guide{animation:write 1.5s .35s cubic-bezier(.4,0,.5,1) backwards,ink 3.6s .35s backwards}@keyframes ink{0%,70%{color:var(--ink)}}
-  .opening #lines :is(.oe,.by){animation:arrive .9s 1.8s backwards}.opening #lines #card{animation:arrive .9s 2.5s backwards}.opening #lines .ta{animation:arrive .9s 3s backwards}
+  /* each time the page is opened: the poem, and a second with it; then the line above it is written across, and as it ends the first word lights up with its meaning; then the place to write */
+  .opening #lines :is(.oe,.by){animation:arrive .7s .1s backwards}
+  .opening .guide{animation:write 1.2s 1.2s cubic-bezier(.4,0,.5,1) backwards,ink 2.8s 1.2s backwards}@keyframes ink{0%,70%{color:var(--ink)}}
+  .opening #lines .w.on{animation:unlit .5s 2.3s backwards}@keyframes unlit{from{background:transparent;color:var(--ink)}}.opening #lines #card{animation:arrive .6s 2.3s backwards}
+  .opening #lines .ta,.opening #everyone{animation:arrive .8s 3.2s backwards}
   /* the other translations: one short scroll, readers' and then published, the star beside the name so the lines have the whole width */
   #everyone .group,#everyone .group+.group{margin:0;padding-top:6px;border-top:1px solid var(--rule)}.head .peek{color:var(--dim);font:16px/24px var(--sans)}
   .list{gap:22px}.list:not(:empty){margin:6px 0 26px}.cm{display:block;position:relative}.cm header{min-height:24px;padding-right:84px;font-weight:400}.vs{margin-top:0;font-size:var(--fs,20px);line-height:1.45}
