@@ -3,7 +3,7 @@
      [ word as printed, short gloss, dictionary form, grammar here, sound (for non-Latin scripts) ]
    Leave the dictionary form '' when it is the same as the word.
    join: ''  for scripts written without spaces.   cjk: true  for Chinese and Japanese.
-   versions: earlier translations, one string for each line of the poem ('' where a version skips a line).
+   versions: earlier translations, one string for each line of the poem ('' where a version skips a line). src is the book it appeared in and nothing else.
    To add a poem, copy a block, give it a new key, and put it at the END so earlier days keep their poems. */
 
 const BYNNER = 'The Jade Mountain, with Kiang Kang-hu';
@@ -18,7 +18,7 @@ const POEMS = [
     [['ἔγω', 'I', 'ἐγώ', 'pronoun, nominative; stated for emphasis', 'égō'], ['δὲ', 'but', 'δέ', 'particle', 'de'], ['μόνα', 'alone', 'μόνος', 'adjective, nominative singular feminine: the speaker is a woman', 'móna'], ['κατεύδω.', 'sleep', 'καθεύδω', 'verb, present, first person singular', 'kateúdō']],
   ],
   versions: [
-    { id: 'symonds', who: 'John Addington Symonds', short: 'Symonds', year: 1883, lines: ['The Moon has left the sky,', 'Lost is the Pleiads’ light; It is midnight,', 'And time slips by,', 'But on my couch alone I lie.'] },
+    { id: 'symonds', who: 'John Addington Symonds', short: 'Symonds', year: 1883, src: 'in Wharton, Sappho: Memoir, Text, Selected Renderings', lines: ['The Moon hath left the sky,', 'Lost is the Pleiads’ light; It is midnight,', 'And time slips by,', 'But on my couch alone I lie.'] },
     { id: 'wharton', who: 'Henry Thornton Wharton', short: 'Wharton', year: 1887, src: 'Sappho: Memoir, Text, Selected Renderings', lines: ['The moon has set', 'And the Pleiades; It is midnight,', 'The time is going by,', 'And I sleep alone.'] },
   ] },
 
@@ -42,7 +42,7 @@ const POEMS = [
     [['nescio,', 'I don’t know', 'nescio', 'verb, present, first person singular'], ['sed', 'but', 'sed', 'conjunction'], ['fieri', 'to be done', 'fio', 'infinitive, serving as the passive of facio'], ['sentio', 'I feel', 'sentio', 'verb, present, first person singular'], ['et', 'and', 'et', 'conjunction'], ['excrucior.', 'I am tortured', 'excrucio', 'verb, present passive, first person singular']],
   ],
   versions: [
-    { id: 'cornish', who: 'F. W. Cornish', short: 'Cornish', year: 1912, src: 'Loeb Classical Library, in prose', lines: ['I hate and love. Why I do so, perhaps you ask.', 'I know not, but I feel it, and I am in torment.'] },
+    { id: 'cornish', who: 'F. W. Cornish', short: 'Cornish', year: 1912, src: 'Catullus, Tibullus and Pervigilium Veneris (Loeb Classical Library)', lines: ['I hate and love. Why I do so, perhaps you ask.', 'I know not, but I feel it, and I am in torment.'] },
   ] },
 
 { key: 'basho-journey', title: 'Ill on a journey', by: 'Matsuo Bashō', lang: 'ja', tongue: 'Japanese', where: 'hokku of 1694, his last', cjk: true, join: '',
@@ -53,7 +53,7 @@ const POEMS = [
     [['かけ廻る', 'run around', '駆け巡る', 'verb, present: かけ “run” and 廻る “go round”', 'kakemeguru']],
   ],
   versions: [
-    { id: 'chamberlain', who: 'Basil Hall Chamberlain', short: 'Chamberlain', year: 1911, src: 'Japanese Poetry; two lines, fitted here to three', lines: ['Ta’en ill while journeying,', 'I dreamt I wandered', 'o’er a withered moor.'] },
+    { id: 'chamberlain', who: 'Basil Hall Chamberlain', short: 'Chamberlain', year: 1911, src: 'Japanese Poetry', lines: ['Ta’en ill while journeying,', 'I dreamt I wandered', 'o’er a withered moor.'] },
     { id: 'noguchi', who: 'Yone Noguchi', short: 'Noguchi', year: 1920, src: 'Japanese Hokkus', lines: ['Lying ill on journey,', 'Ah, my dream', 'Run about the ruin of fields.'] },
   ] },
 
@@ -79,7 +79,7 @@ const POEMS = [
     [['Kaum', 'hardly', 'kaum', 'adverb'], ['einen', 'a', 'ein', 'article, accusative masculine'], ['Hauch;', 'breath', 'Hauch', 'noun, accusative singular: a breath, a faint stir of air']],
   ],
   versions: [
-    { id: 'longfellow', who: 'Henry Wadsworth Longfellow', short: 'Longfellow', year: 1871, src: 'Wanderer’s Night-Songs', lines: ['O’er all the hill-tops', 'Is quiet now,', 'In all the tree-tops', 'Hearest thou', 'Hardly a breath;'] },
+    { id: 'longfellow', who: 'Henry Wadsworth Longfellow', short: 'Longfellow', year: 1871, src: 'The Poets and Poetry of Europe', lines: ['O’er all the hill-tops', 'Is quiet now,', 'In all the tree-tops', 'Hearest thou', 'Hardly a breath;'] },
   ] },
 
 { key: 'verlaine-pleure', title: 'Il pleure dans mon cœur', by: 'Paul Verlaine', lang: 'fr', tongue: 'French', where: 'Romances sans paroles (1874), first stanza',
@@ -103,7 +103,7 @@ const POEMS = [
     [['復', 'again', '', 'adverb', 'fù'], ['照', 'shines', '', 'verb: shines on, lights up', 'zhào'], ['青', 'green', '', 'adjective', 'qīng'], ['苔', 'moss', '', 'noun', 'tái'], ['上', 'on', '', 'place word, after its noun', 'shàng']],
   ],
   versions: [
-    { id: 'fletcher', who: 'W. J. B. Fletcher', short: 'Fletcher', year: 1919, src: '“The Form of the Deer”', lines: ['So lone seem the hills; there is no one in sight there.', 'But whence is the echo of voices I hear?', 'The rays of the sunset pierce slanting the forest,', 'And in their reflection green mosses appear.'] },
+    { id: 'fletcher', who: 'W. J. B. Fletcher', short: 'Fletcher', year: 1919, src: 'Gems of Chinese Verse', lines: ['So lone seem the hills; there is no one in sight there.', 'But whence is the echo of voices I hear?', 'The rays of the sunset pierce slanting the forest,', 'And in their reflection green mosses appear.'] },
     { id: 'bynner', who: 'Witter Bynner', short: 'Bynner', year: 1929, src: BYNNER, lines: ['There seems to be no one on the empty mountain…', 'And yet I think I hear a voice,', 'Where sunlight, entering a grove,', 'Shines back to me from the green moss.'] },
   ] },
 
@@ -117,7 +117,7 @@ const POEMS = [
     [['estando', 'being', 'estar', 'gerund'], ['ya', 'now', 'ya', 'adverb: already, by now'], ['mi', 'my', 'mi', 'possessive'], ['casa', 'house', 'casa', 'noun, feminine singular'], ['sosegada.', 'stilled', 'sosegar', 'past participle, feminine singular']],
   ],
   versions: [
-    { id: 'lewis', who: 'David Lewis', short: 'Lewis', year: 1908, src: 'The Dark Night of the Soul (London: Thomas Baker)', lines: ['In a dark night,', 'With anxious love inflamed,', 'O, happy lot!', 'Forth unobserved I went,', 'My house being now at rest.'] },
+    { id: 'lewis', who: 'David Lewis', short: 'Lewis', year: 1908, src: 'The Dark Night of the Soul', lines: ['In a dark night,', 'With anxious love inflamed,', 'O, happy lot!', 'Forth unobserved I went,', 'My house being now at rest.'] },
   ] },
 
 { key: 'pushkin-loved', title: 'Я вас любил', by: 'Alexander Pushkin', lang: 'ru', tongue: 'Russian', where: 'poem of 1829, first four of eight lines',
@@ -141,10 +141,10 @@ const POEMS = [
     [['nec', 'and not', 'nec', 'conjunction'], ['ut', 'as', 'ut', 'conjunction'], ['soles', 'you are used to', 'soleo', 'verb, present, second person singular'], ['dabis', 'will make', 'do', 'verb, future, second person singular: literally “will give”'], ['iocos.', 'jokes', 'iocus', 'noun, accusative plural']],
   ],
   versions: [
-    { id: 'byron', who: 'Lord Byron', short: 'Byron', year: 1806, src: 'Fugitive Pieces; six lines, fitted here to five', lines: ['Ah! gentle, fleeting, wav’ring sprite,', 'Friend and associate of this clay!', 'To what unknown region borne, / Wilt thou now wing thy distant flight?', 'No more with wonted humour gay,', 'But pallid, cheerless, and forlorn.'] },
+    { id: 'byron', who: 'Lord Byron', short: 'Byron', year: 1806, src: 'Fugitive Pieces', lines: ['Ah! gentle, fleeting, wav’ring sprite,', 'Friend and associate of this clay!', 'To what unknown region borne, / Wilt thou now wing thy distant flight?', 'No more with wonted humour gay,', 'But pallid, cheerless, and forlorn.'] },
   ] },
 
-{ key: 'havamal-77', title: 'Deyr fé', by: 'Anonymous', lang: 'non', tongue: 'Old Norse', where: 'Hávamál, stanza 76 (77 in Bellows’s numbering), set here in four lines',
+{ key: 'havamal-77', title: 'Deyr fé', by: 'Anonymous', lang: 'non', tongue: 'Old Norse', where: 'Hávamál, stanza 76 (77 in Bellows’s numbering)',
   intro: 'The speaker is Odin.',
   lines: [
     [['Deyr', 'dies', 'deyja', 'verb, present, third person singular'], ['fé,', 'cattle', 'fé', 'noun, nominative singular neuter'], ['deyja', 'die', 'deyja', 'verb, present, third person plural'], ['frændr,', 'kinsmen', 'frændi', 'noun, nominative plural']],
@@ -188,7 +188,7 @@ const POEMS = [
     [['Mais', 'but', 'mais', 'conjunction'], ['où', 'where', 'où', 'question word'], ['sont', 'are', 'être', 'verb, present, third person plural'], ['les', 'the', 'le', 'article, plural'], ['neiges', 'snows', 'neige', 'noun, feminine plural'], ['d’antan !', 'of last year', 'antan', 'de joined to antan']],
   ],
   versions: [
-    { id: 'rossetti', who: 'Dante Gabriel Rossetti', short: 'Rossetti', year: 1870, src: 'The Ballad of Dead Ladies; text of the collected edition of 1887', lines: ['Nay, never ask this week, fair lord,', 'Where they are gone, nor yet this year,', 'Except with this for an overword, —', 'But where are the snows of yester-year?'] },
+    { id: 'rossetti', who: 'Dante Gabriel Rossetti', short: 'Rossetti', year: 1870, src: 'Poems', lines: ['Nay, never ask this week, fair lord,', 'Where they are gone, nor yet this year,', 'Except with this for an overword, —', 'But where are the snows of yester-year?'] },
   ] },
 
 { key: 'simonides-spartans', title: 'Epitaph at Thermopylae', by: 'Simonides (attributed)', lang: 'grc', tongue: 'Ancient Greek', where: 'complete, as quoted by Herodotus, 7.228',
@@ -198,7 +198,7 @@ const POEMS = [
     [['κείμεθα,', 'we lie', 'κεῖμαι', 'verb, present, first person plural', 'keímetha'], ['τοῖς', 'the', 'ὁ', 'article, dative plural, with ῥήμασι', 'toîs'], ['κείνων', 'their', 'ἐκεῖνος', 'pronoun, genitive plural: “of those men”', 'keínōn'], ['ῥήμασι', 'words', 'ῥῆμα', 'noun, dative plural after πειθόμενοι', 'rhḗmasi'], ['πειθόμενοι.', 'obeying', 'πείθω', 'present participle, middle, nominative plural masculine', 'peithómenoi']],
   ],
   versions: [
-    { id: 'bowles', who: 'William Lisle Bowles', short: 'Bowles', year: 1849, src: 'in Wellesley, Anthologia Polyglotta; follows the reading “laws”', lines: ['Go, tell the Spartans, thou who passest by,', 'That here, obedient to their laws, we lie.'] },
+    { id: 'bowles', who: 'William Lisle Bowles', short: 'Bowles', year: 1849, src: 'in Wellesley, Anthologia Polyglotta', lines: ['Go, tell the Spartans, thou who passest by,', 'That here, obedient to their laws, we lie.'] },
   ] },
 
 { key: 'becquer-21', title: '¿Qué es poesía?', by: 'Gustavo Adolfo Bécquer', lang: 'es', tongue: 'Spanish', where: 'Rimas (1871), XXI, complete',
